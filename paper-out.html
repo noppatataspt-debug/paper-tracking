@@ -195,13 +195,21 @@ body {
 /* ===== Machine selector ===== */
 .machine-side-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-bottom: 14px;
+}
+@media (max-width: 480px) {
+  .machine-side-grid { grid-template-columns: 1fr; }
 }
 .machine-slitter-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.machine-laminate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
 }
 .machine-btn {
@@ -712,8 +720,13 @@ body {
           <button class="machine-btn machine-side" data-mode="sheeter">
             📐 เครื่องฉาก
           </button>
+          <button class="machine-btn machine-side" data-mode="laminate">
+            🟫 ลามิเนท
+          </button>
         </div>
 
+        <!-- เครื่องพัน / เครื่องฉาก → Slitter 1-6 -->
+        <div id="slitterBlock">
         <div class="section-sub-label">หมายเลขเครื่อง Slitter</div>
         <div class="machine-slitter-grid">
           <button class="machine-btn" data-slitter="1">
@@ -740,6 +753,22 @@ body {
             <span class="machine-num">6</span>
             <span class="machine-label">Slitter</span>
           </button>
+        </div>
+        </div>
+
+        <!-- ลามิเนท → Sheeter 1 / Slipsheet 1 -->
+        <div id="laminateBlock" style="display:none">
+        <div class="section-sub-label">หมายเลขเครื่อง ลามิเนท</div>
+        <div class="machine-laminate-grid">
+          <button class="machine-btn" data-lam="sheeter1">
+            <span class="machine-num">1</span>
+            <span class="machine-label">Sheeter</span>
+          </button>
+          <button class="machine-btn" data-lam="slipsheet1">
+            <span class="machine-num">1</span>
+            <span class="machine-label">Slipsheet</span>
+          </button>
+        </div>
         </div>
       </div>
 
@@ -1056,6 +1085,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ====== Machine labels ======
 // New format: 'winder_1' ... 'sheeter_6' (mode + slitter no.)
+//             'laminate_sheeter1', 'laminate_slipsheet1' (ฝั่งลามิเนท — ไม่ใช้ Slitter)
 // Legacy:     'slitter_1'..'slitter_6', 'winder', 'sheeter' (data เก่า)
 const MACHINE_LABELS = {
   // Legacy
@@ -1079,7 +1109,10 @@ const MACHINE_LABELS = {
   sheeter_3: '📐 ฉาก · Slitter 3',
   sheeter_4: '📐 ฉาก · Slitter 4',
   sheeter_5: '📐 ฉาก · Slitter 5',
-  sheeter_6: '📐 ฉาก · Slitter 6'
+  sheeter_6: '📐 ฉาก · Slitter 6',
+  // Laminate
+  laminate_sheeter1:   '🟫 ลามิเนท · Sheeter 1',
+  laminate_slipsheet1: '🟫 ลามิเนท · Slipsheet 1'
 };
 
 // ====== Supplier patterns (จาก qr_printer.py) ======
@@ -1132,18 +1165,29 @@ function validateLot(lot, supplier) {
 let currentLot = null;
 let currentInvoice = null;
 let isPreStock = false;
-let currentMode = null;     // 'winder' | 'sheeter'
-let currentSlitter = null;  // '1' | '2' | ... | '6'
+let currentMode = null;     // 'winder' | 'sheeter' | 'laminate'
+let currentSlitter = null;  // '1' | '2' | ... | '6'   (ใช้กับ winder/sheeter)
+let currentLamMachine = null; // 'sheeter1' | 'slipsheet1' (ใช้กับ laminate)
 let allOutflows = [];
 let currentFiltered = [];   // รายการหลังผ่านตัวกรอง (search/supplier/type) — ใช้ตอน Export
 let pendingPreStockLot = null;
 let isSubmitting = false;   // กันกดปุ่มซ้ำระหว่าง submit
 let lastSubmitAt = 0;       // throttle หลัง submit สำเร็จ
 
-// คำนวณ machine_id จาก mode + slitter (เช่น 'winder_3')
+// คำนวณ machine_id จาก mode + เครื่อง (เช่น 'winder_3', 'laminate_sheeter1')
 function getCurrentMachine() {
-  if (!currentMode || !currentSlitter) return null;
-  return `${currentMode}_${currentSlitter}`;
+  if (!currentMode) return null;
+  if (currentMode === 'laminate') {
+    return currentLamMachine ? `laminate_${currentLamMachine}` : null;
+  }
+  return currentSlitter ? `${currentMode}_${currentSlitter}` : null;
+}
+
+// สลับบล็อกเลือกเครื่องตามฝั่ง (Slitter 1-6 หรือ Sheeter/Slipsheet)
+function updateMachineBlocks() {
+  const isLam = currentMode === 'laminate';
+  document.getElementById('slitterBlock').style.display = isLam ? 'none' : '';
+  document.getElementById('laminateBlock').style.display = isLam ? '' : 'none';
 }
 
 // ====== Helpers ======
@@ -1223,12 +1267,23 @@ document.querySelectorAll('.tab').forEach(btn => {
 });
 
 // ====== Machine selection ======
-// ฝั่ง (winder/sheeter) — เลือกได้ 1 ใน 2
+// ฝั่ง (winder/sheeter/laminate) — เลือกได้ 1 ใน 3
 document.querySelectorAll('.machine-btn[data-mode]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.machine-btn[data-mode]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentMode = btn.dataset.mode;
+    updateMachineBlocks();
+    updateSubmitState();
+  });
+});
+
+// เครื่องลามิเนท (Sheeter 1 / Slipsheet 1) — เลือกได้ 1 ใน 2
+document.querySelectorAll('.machine-btn[data-lam]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.machine-btn[data-lam]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentLamMachine = btn.dataset.lam;
     updateSubmitState();
   });
 });
@@ -1786,8 +1841,11 @@ document.getElementById('btnSubmit').addEventListener('click', async () => {
     // บังคับเลือกเครื่องใหม่ทุกครั้ง — กันบันทึกผิดเครื่องจาก state ที่ค้างข้ามรายการ
     currentMode = null;
     currentSlitter = null;
+    currentLamMachine = null;
     document.querySelectorAll('.machine-btn[data-mode]').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.machine-btn[data-slitter]').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.machine-btn[data-lam]').forEach(b => b.classList.remove('active'));
+    updateMachineBlocks();
     
     // Focus กลับช่องแรกตาม mode
     if (supplierSelect.value === 'SCG') {
@@ -2052,6 +2110,7 @@ function renderList() {
     const machineOrder = [
       'winder_1','winder_2','winder_3','winder_4','winder_5','winder_6',
       'sheeter_1','sheeter_2','sheeter_3','sheeter_4','sheeter_5','sheeter_6',
+      'laminate_sheeter1','laminate_slipsheet1',
       'slitter_1','slitter_2','slitter_3','slitter_4','slitter_5','slitter_6',
       'winder','sheeter','unknown'
     ];
@@ -2420,7 +2479,7 @@ function scanLoop(video) {
         
         // ถ้า QR มีข้อมูล slitter → auto-select slitter เฉพาะตอนที่ยังไม่ได้เลือกเครื่อง
         // (ถ้าพนักงานกดเครื่องไว้แล้ว ให้ค่าที่เลือกเองชนะเสมอ — กัน QR override ผิดเครื่อง)
-        if (parts.length >= 4 && !currentSlitter) {
+        if (parts.length >= 4 && !currentSlitter && currentMode !== 'laminate') {
           const slitterNum = parts[3];
           if (['1','2','3','4','5','6'].includes(slitterNum)) {
             const btn = document.querySelector(`.machine-btn[data-slitter="${slitterNum}"]`);
@@ -2665,6 +2724,9 @@ const ALL_MACHINES = [
   { id: 'sheeter_4', label: '📐 ฉาก · Slitter 4' },
   { id: 'sheeter_5', label: '📐 ฉาก · Slitter 5' },
   { id: 'sheeter_6', label: '📐 ฉาก · Slitter 6' },
+  // Laminate
+  { id: 'laminate_sheeter1',   label: '🟫 ลามิเนท · Sheeter 1' },
+  { id: 'laminate_slipsheet1', label: '🟫 ลามิเนท · Slipsheet 1' },
   // Legacy (data เก่า)
   { id: 'winder',    label: '🌀 เครื่องพัน (เก่า)' },
   { id: 'sheeter',   label: '📐 เครื่องฉาก (เก่า)' },
