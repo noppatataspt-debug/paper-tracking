@@ -847,6 +847,17 @@ body {
 .trend-legend .tl-pct b.in  { color: #1f7a55; font-weight: 600; }
 .trend-legend .tl-pct b.out { color: #c0453f; font-weight: 600; }
 .trend-legend .tl-head { font-weight: 600; color: var(--text); }
+.trend-legend .tl-item { cursor: pointer; padding: 3px 8px; margin: -3px -8px; border-radius: 8px; border: 1px solid transparent; transition: opacity 0.15s, background 0.15s; }
+.trend-legend .tl-item:hover { background: var(--panel-2); }
+.trend-legend .tl-item.tl-dim { opacity: 0.4; }
+.trend-legend .tl-item.tl-on { background: #eff6ff; border-color: #bfdbfe; }
+.trend-legend .tl-hint { font-size: 12px; color: var(--text-muted); }
+.trend-legend .tl-clear {
+  font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--panel); color: var(--text);
+}
+.trend-legend .tl-clear:hover { background: var(--panel-2); }
 
 
 @media (max-width: 768px) {
@@ -3759,6 +3770,14 @@ async function getInvoiceMeta() {
   return _invMetaCache;
 }
 const NO_PROJECT = '__NONE__';
+// Trend (โหมดสัดส่วน): กลุ่มที่ถูกคลิกเพื่อ highlight — { mode: 'sup'|'proj'|'type', key } หรือ null
+let _trendHL = null;
+// ผสมสี hex เข้าหาสีขาว (t = 0..1) — ใช้ทำสี "จาง" ของกลุ่มที่ไม่ได้ highlight
+function fadeHex(hex, t) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * t));
+  return '#' + ch.map(c => c.toString(16).padStart(2, '0')).join('');
+}
 function projKey(p) { return (p && String(p).trim()) ? String(p).trim() : NO_PROJECT; }
 function projLabel(p) { return p === NO_PROJECT ? '(ไม่มีโครงการ)' : p; }
 function sortProj(a, b) { return a === NO_PROJECT ? 1 : b === NO_PROJECT ? -1 : a.localeCompare(b); }
@@ -3945,7 +3964,8 @@ async function loadTrend() {
       for (const dir of ['in', 'out']) {
         for (const c of catInfo) {
           datasets.push({
-            label: c.label, stack: dir, _dir: dir, _dark: c.dark,
+            label: c.label, stack: dir, _dir: dir, _dark: c.dark, _key: c.key,
+            _base: dir === 'in' ? c.cIn : c.cOut,
             data: c[dir].map(v => Math.round(v)),
             backgroundColor: dir === 'in' ? c.cIn : c.cOut,
             borderColor: '#ffffff', borderWidth: { top: 2 }, borderSkipped: false,
@@ -3964,14 +3984,15 @@ async function loadTrend() {
         const p = (v, t) => t > 0 ? (v / t * 100).toFixed(1) + '%' : '–';
         legendEl.innerHTML =
           `<span class="tl-head">สัดส่วนรวม ${nMonths} เดือน (<b style="color:#1f7a55">รับเข้า</b> / <b style="color:#c0453f">จ่ายออก</b>):</span>` +
-          catInfo.map(c => {
+          catInfo.map((c, ci_) => {
             const ci = c.in.reduce((a, b) => a + b, 0), co = c.out.reduce((a, b) => a + b, 0);
-            return `<span class="tl-item" title="รับเข้า ${fmtTip(Math.round(ci))} · จ่ายออก ${fmtTip(Math.round(co))}">
+            return `<span class="tl-item" data-i="${ci_}" title="คลิกเพื่อ highlight · รับเข้า ${fmtTip(Math.round(ci))} · จ่ายออก ${fmtTip(Math.round(co))}">
               <span class="tl-sw"><i style="background:${c.cIn}"></i><i style="background:${c.cOut}"></i></span>
               <span class="tl-name">${escapeHtml(c.label)}</span>
               <span class="tl-pct"><b class="in">${p(ci, sumIn)}</b> / <b class="out">${p(co, sumOut)}</b></span>
             </span>`;
-          }).join('');
+          }).join('') +
+          `<span class="tl-hint" id="trendHLHint"></span>`;
       }
     }
 
@@ -3990,13 +4011,13 @@ async function loadTrend() {
           meta.data.forEach((bar, i) => {
             const cur = topOf[ds._dir].get(i);
             if (!cur || bar.y < cur.y) topOf[ds._dir].set(i, { x: bar.x, y: bar.y, w: bar.width });
-            if (!stacked) return;
+            if (!stacked || ds._dim) return;       // กลุ่มที่จางอยู่ไม่เขียน %
             const v = ds.data[i], t = totals[i];
             if (!v || !t) return;
             const h = Math.abs(bar.base - bar.y);
             const fs = bar.width >= 56 ? 13 : bar.width >= 40 ? 12 : 11;
-            if (h < fs + 6 || bar.width < 30) return;
-            c2.font = `600 ${fs}px ${TREND_FONT}`;
+            if (h < fs + (ds._hl ? 2 : 6) || bar.width < 30) return;
+            c2.font = `${ds._hl ? 700 : 600} ${fs}px ${TREND_FONT}`;
             c2.textBaseline = 'middle';
             c2.fillStyle = ds._dark ? '#ffffff' : '#0f172a';
             c2.fillText(Math.round(v / t * 100) + '%', bar.x, (bar.base + bar.y) / 2 + 1);
@@ -4026,6 +4047,15 @@ async function loadTrend() {
         responsive: true, maintainAspectRatio: false,
         layout: { padding: { top: 18 } },
         font: { family: TREND_FONT },
+        // คลิกช่องสี = highlight กลุ่มนั้นทุกเดือน (คลิกซ้ำ/คลิกที่ว่าง = ยกเลิก)
+        onClick: (evt, els, chart) => {
+          if (!stacked) return;
+          const key = els.length ? chart.data.datasets[els[0].datasetIndex]._key : null;
+          setTrendHighlight(key);
+        },
+        onHover: (evt, els) => {
+          if (evt.native && evt.native.target) evt.native.target.style.cursor = (stacked && els.length) ? 'pointer' : 'default';
+        },
         plugins: {
           legend: stacked ? {
             position: 'top',
@@ -4061,6 +4091,45 @@ async function loadTrend() {
         }
       }
     });
+
+    // ---- Highlight: กลุ่มที่เลือกสีเต็ม กลุ่มอื่นจางลง เพื่อเทียบสัดส่วนข้ามเดือน ----
+    function applyTrendHighlight() {
+      if (!trendChart) return;
+      // highlight ใช้ได้เฉพาะโหมดเดิม และกลุ่มนั้นยังอยู่ในกราฟ
+      if (_trendHL && (!stacked || _trendHL.mode !== breakdown || !catInfo.some(c => c.key === _trendHL.key))) _trendHL = null;
+      const hk = _trendHL ? _trendHL.key : null;
+      trendChart.data.datasets.forEach(ds => {
+        if (!ds._base) return;
+        ds._hl  = hk !== null && ds._key === hk;
+        ds._dim = hk !== null && ds._key !== hk;
+        ds.backgroundColor = ds._dim ? fadeHex(ds._base, 0.82) : ds._base;
+      });
+      trendChart.update();
+      if (legendEl && stacked) {
+        legendEl.querySelectorAll('.tl-item').forEach(el => {
+          const c = catInfo[+el.dataset.i];
+          el.classList.toggle('tl-dim', hk !== null && c.key !== hk);
+          el.classList.toggle('tl-on',  hk !== null && c.key === hk);
+        });
+        const hint = legendEl.querySelector('#trendHLHint');
+        if (hint) hint.innerHTML = hk !== null
+          ? `<button type="button" class="tl-clear">✕ ยกเลิก highlight</button>`
+          : `💡 คลิกที่ช่องสีในกราฟ หรือชื่อกลุ่ม เพื่อ highlight`;
+      }
+    }
+    function setTrendHighlight(key) {
+      _trendHL = (key === null || (_trendHL && _trendHL.key === key)) ? null : { mode: breakdown, key };
+      applyTrendHighlight();
+    }
+    if (legendEl) {
+      legendEl.onclick = (e) => {
+        if (!stacked) return;
+        if (e.target.closest('.tl-clear')) { setTrendHighlight(null); return; }
+        const item = e.target.closest('.tl-item');
+        if (item && catInfo[+item.dataset.i]) setTrendHighlight(catInfo[+item.dataset.i].key);
+      };
+    }
+    applyTrendHighlight();
 
     // Reverse: เริ่มจาก stock ณ สิ้นเดือนที่เลือก → ย้อนกลับไป
     // stock_end_of_M = stock_end_of_(M+1) − in_(M+1) + out_(M+1)
