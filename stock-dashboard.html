@@ -1768,13 +1768,13 @@ body {
   <div class="tab-content" id="tab-trend">
     <div class="section">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <div class="section-title"><span>📊 Trend รับเข้า-จ่ายออก (<span id="trendTitleN">6</span> เดือนย้อนหลัง)</span></div>
+        <div class="section-title"><span>📊 Trend รับเข้า-จ่ายออก (<span id="trendTitleN">12</span> เดือนย้อนหลัง)</span></div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <label style="font-size:13px;color:var(--text-dim);font-weight:600;">ช่วงเวลา:</label>
           <select id="trend-months" class="filter-select" title="จำนวนเดือนย้อนหลัง (นับถึงเดือนที่เลือกด้านบน)">
             <option value="3">3 เดือน</option>
-            <option value="6" selected>6 เดือน</option>
-            <option value="12">12 เดือน</option>
+            <option value="6">6 เดือน</option>
+            <option value="12" selected>12 เดือน</option>
             <option value="24">24 เดือน</option>
           </select>
           <label style="font-size:13px;color:var(--text-dim);">หน่วย:</label>
@@ -1801,7 +1801,7 @@ body {
       <div class="trend-chart-wrap"><canvas id="trendChart"></canvas></div>
     </div>
     <div class="section">
-      <div class="section-title"><span>📈 Net stock สะสม (<span id="trendTitleN2">6</span> เดือน)</span></div>
+      <div class="section-title"><span>📈 Net stock สะสม (<span id="trendTitleN2">12</span> เดือน)</span></div>
       <div class="trend-chart-wrap"><canvas id="cumulativeChart"></canvas></div>
     </div>
   </div>
@@ -3811,9 +3811,9 @@ async function loadTrend() {
   if (!ctx) return;
   
   try {
-    // N เดือนย้อนหลัง (เลือกได้ 3/6/12/24 — default 6) โดยจบที่เดือนที่เลือก (ไม่ใช่เดือนปัจจุบันเสมอ)
+    // N เดือนย้อนหลัง (เลือกได้ 3/6/12/24 — default 12) โดยจบที่เดือนที่เลือก (ไม่ใช่เดือนปัจจุบันเสมอ)
     const nMonths = [3, 6, 12, 24].includes(parseInt($('#trend-months')?.value, 10))
-      ? parseInt($('#trend-months').value, 10) : 6;
+      ? parseInt($('#trend-months').value, 10) : 12;
     for (const tid of ['#trendTitleN', '#trendTitleN2']) { const tEl = $(tid); if (tEl) tEl.textContent = nMonths; }
     const months = [];
     const [anchorY, anchorM] = currentMonth.split('-').map(Number);
