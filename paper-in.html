@@ -571,6 +571,20 @@ tr:hover td { background: var(--panel-2); }
 }
 .status-in_stock { background: var(--success-bg); color: var(--success); }
 .status-used { background: var(--panel-2); color: var(--text-dim); }
+.status-pending { background: #e0f2fe; color: #0369a1; }
+/* รายการรับเข้าล่วงหน้า (ยังไม่ถึงวันรับเข้า) */
+.group-day-tag.tag-future { background: #38bdf8; color: #082f49; font-weight: 700; }
+.future-chip {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; background: #e0f2fe; color: #0369a1;
+  white-space: nowrap;
+}
+/* ป้ายสถานะราคาบนหัว invoice */
+.noprice-chip {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; background: #fef3c7; color: #92400e;
+  white-space: nowrap;
+}
 .status-partial { background: var(--warning-bg); color: var(--warning); }
 .status-damaged { background: var(--danger-bg); color: var(--danger); }
 .status-returned { background: var(--info-bg); color: var(--info); }
@@ -1263,6 +1277,8 @@ tr.just-saved-row > td { animation: justSavedRow 2.6s ease-out; }
         <div class="form-group">
           <label>Supplier <span class="required">*</span></label>
           <select id="m-supplier"></select>
+          <input type="text" id="m-supplier-custom" placeholder="พิมพ์ชื่อ Supplier รายใหม่" maxlength="60" autocomplete="off" style="display:none; margin-top:6px;">
+          <span id="m-supplier-custom-hint" style="display:none; font-size:11px; color:var(--text-dim);">ใช้ชื่อสั้นๆ แบบเดียวกันทุกครั้ง (เช่น ABC Paper) — ระบบจะเพิ่มชื่อนี้เข้ารายการ Supplier ให้</span>
         </div>
         <div class="form-group">
           <label>เลขที่ Invoice <span class="required">*</span></label>
@@ -1424,6 +1440,7 @@ tr.just-saved-row > td { animation: justSavedRow 2.6s ease-out; }
           <option value="">ทุก Status</option>
           <option value="in_stock">in_stock</option>
           <option value="used">used</option>
+          <option value="pending">รอรับเข้า (ล่วงหน้า)</option>
         </select>
         <select class="filter-select" id="l-filter-type">
           <option value="">ทุกประเภท</option>
@@ -1435,6 +1452,11 @@ tr.just-saved-row > td { animation: justSavedRow 2.6s ease-out; }
           <option value="SKIC">SKIC</option>
           <option value="Normal">Normal</option>
           <option value="w/MOG">w/MOG</option>
+        </select>
+        <select class="filter-select" id="l-filter-price" title="กรองตามสถานะราคา">
+          <option value="">ราคา: ทั้งหมด</option>
+          <option value="none">💰 ยังไม่ใส่ราคา</option>
+          <option value="has">ใส่ราคาแล้ว</option>
         </select>
         <button class="btn btn-sm" id="l-refresh">🔄 Refresh</button>
         <button class="btn-admin-login" id="btnAdminLogin">🔐 Admin</button>
@@ -2942,6 +2964,24 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+// วันที่วันนี้ตามเวลาเครื่อง (ไทย) — ใช้ตัดสินว่ารายการไหนเป็น "รับเข้าล่วงหน้า"
+function localToday() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// option ตัวเลือก "กรอกชื่อ supplier เอง" ในหน้ากรอกมือ
+const CUSTOM_SUPPLIER = '__custom__';
+
+// หา supplier ใน master จากชื่อที่พิมพ์ (ไม่สนตัวพิมพ์เล็ก/ใหญ่ และช่องว่าง)
+function findSupplierByText(txt) {
+  const k = String(txt || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!k) return null;
+  return state.suppliers.find(s =>
+    String(s.code || '').trim().toLowerCase() === k ||
+    String(s.name || '').trim().toLowerCase() === k) || null;
+}
+
 // Read file as text
 function readAsText(file) {
   return new Promise((resolve, reject) => {
@@ -2993,7 +3033,8 @@ async function loadMasterData() {
     // Populate dropdowns
     const supplierSel = $('#m-supplier');
     supplierSel.innerHTML = '<option value="">-- เลือก Supplier --</option>' +
-      state.suppliers.map(s => `<option value="${escapeHtml(s.code)}">${escapeHtml(s.name)}</option>`).join('');
+      state.suppliers.map(s => `<option value="${escapeHtml(s.code)}">${escapeHtml(s.name)}</option>`).join('') +
+      `<option value="${CUSTOM_SUPPLIER}">➕ อื่นๆ — กรอกชื่อเอง (Supplier รายใหม่)</option>`;
 
     const filterSupp = $('#l-filter-supplier');
     filterSupp.innerHTML = '<option value="">ทุก Supplier</option>' +
@@ -3847,6 +3888,7 @@ function setupManual() {
   
   // COA panel: toggle by supplier + live preview
   $('#m-supplier').addEventListener('change', updateCoaPanelVisibility);
+  $('#m-supplier').addEventListener('change', updateCustomSupplierVisibility);
   // Auto-populate COA delivery date from receive date (default)
   $('#m-receive-date').addEventListener('change', () => {
     const cd = $('#coa-delivery-date');
@@ -3859,6 +3901,43 @@ function setupManual() {
   
   // เพิ่มม้วนแรกเมื่อเริ่ม
   addManualRoll();
+}
+
+// แสดง/ซ่อนช่องพิมพ์ชื่อ supplier เอง
+function updateCustomSupplierVisibility() {
+  const isCustom = $('#m-supplier').value === CUSTOM_SUPPLIER;
+  const inp = $('#m-supplier-custom');
+  const hint = $('#m-supplier-custom-hint');
+  if (!inp) return;
+  inp.style.display = isCustom ? '' : 'none';
+  if (hint) hint.style.display = isCustom ? '' : 'none';
+  if (isCustom) inp.focus(); else inp.value = '';
+}
+
+// คืน code ของ supplier ที่จะบันทึก — { supplier, isNew } หรือ { error }
+function resolveManualSupplier() {
+  const sel = $('#m-supplier').value.trim();
+  if (sel !== CUSTOM_SUPPLIER) return { supplier: sel, isNew: false };
+  const typed = $('#m-supplier-custom').value.trim().replace(/\s+/g, ' ');
+  if (!typed) return { error: 'กรุณาพิมพ์ชื่อ Supplier' };
+  if (typed.length < 2) return { error: 'ชื่อ Supplier สั้นเกินไป' };
+  const hit = findSupplierByText(typed);       // พิมพ์ชื่อที่มีอยู่แล้ว → ใช้ตัวเดิม ไม่สร้างซ้ำ
+  if (hit) return { supplier: hit.code, isNew: false };
+  return { supplier: typed, isNew: true };
+}
+
+// เพิ่ม supplier รายใหม่เข้า master (best-effort) เพื่อให้เลือก/กรองได้ในครั้งถัดไป
+// คืน true ถ้าเพิ่มสำเร็จ — ถ้าไม่สำเร็จ ข้อมูลรับเข้ายังบันทึกได้ตามปกติ
+async function registerNewSupplier(name) {
+  try {
+    const { error } = await supabase.from('suppliers').insert({ code: name, name: name, is_active: true });
+    if (error) { console.warn('เพิ่ม supplier เข้า master ไม่ได้:', error.message); return false; }
+    await loadMasterData();
+    return true;
+  } catch (e) {
+    console.warn('เพิ่ม supplier เข้า master ไม่ได้:', e);
+    return false;
+  }
 }
 
 // ============================================================
@@ -4077,6 +4156,7 @@ function resetManualForm() {
   state.manualRolls = [];
   $('#m-rolls-list').innerHTML = '';
   $('#m-supplier').value = '';
+  updateCustomSupplierVisibility();
   $('#m-invoice-no').value = '';
   $('#m-po-no').value = '';
   $('#m-invoice-date').value = '';
@@ -4094,7 +4174,9 @@ function clearManual() {
 }
 
 async function saveManual() {
-  const supplier = $('#m-supplier').value.trim();
+  const supRes = resolveManualSupplier();
+  if (supRes.error) { showToast(supRes.error, 'error'); $('#m-supplier-custom').focus(); return; }
+  const supplier = supRes.supplier;
   const invoiceNo = $('#m-invoice-no').value.trim();
   const invoiceDate = $('#m-invoice-date').value || null;
   const receiveDate = $('#m-receive-date').value;
@@ -4186,9 +4268,18 @@ async function saveManual() {
       }
     }
     
+    // Supplier รายใหม่ → เพิ่มเข้ารายการ Supplier (ไม่สำเร็จก็ไม่กระทบข้อมูลที่บันทึกแล้ว)
+    let newSupMsg = '';
+    if (supRes.isNew) {
+      const added = await registerNewSupplier(supplier);
+      newSupMsg = added
+        ? ` · เพิ่ม "${supplier}" เข้ารายการ Supplier แล้ว`
+        : ` · ("${supplier}" ยังไม่อยู่ในรายการ Supplier — ค้นหาด้วยชื่อในช่องค้นหาได้)`;
+    }
+
     hideLoading();
     const coaMsg = isCoaSupplier() ? ` + COA ${insertedInvoices.length} record` : '';
-    showToast(`✅ บันทึก ${rolls.length} ม้วนสำเร็จ${coaMsg}`, 'success');
+    showToast(`✅ บันทึก ${rolls.length} ม้วนสำเร็จ${coaMsg}${newSupMsg}`, 'success');
     resetManualForm();
   } catch (e) {
     hideLoading();
@@ -4211,24 +4302,61 @@ async function loadList(focusDate = null) {
     const filterStatus = $('#l-filter-status').value;
     const filterType = $('#l-filter-type')?.value || '';
     const filterProject = $('#l-filter-project')?.value || '';
+    const filterPrice = $('#l-filter-price')?.value || '';
+    const hideNoPo = !$('#l-show-no-po')?.checked;
+    const todayStr = localToday();
+
+    // filter ที่ใช้ร่วมกันทุก query (ทั้ง view stock และตาราง paper_invoices)
+    const applyCommon = (q) => {
+      if (filterSupp)    q = q.eq('supplier', filterSupp);
+      if (filterType)    q = q.eq('paper_type', filterType);
+      if (filterProject) q = q.eq('project_code', filterProject);
+      if (filterPrice === 'none') q = q.is('price_per_kg', null);
+      if (filterPrice === 'has')  q = q.not('price_per_kg', 'is', null);
+      if (hideNoPo)      q = q.not('po_no', 'is', null);   // ซ่อนรายการเก่าที่ไม่มี PO ตั้งแต่ตอน query → แบ่งหน้าไม่มีวันว่าง
+      if (search) {
+        q = q.or(`paper_lot.ilike.%${search}%,paper_lot_normalized.ilike.%${search.replace(/-/g,'').toUpperCase()}%,invoice_no.ilike.%${search}%,supplier.ilike.%${search}%`);
+      }
+      return q;
+    };
+
+    // Step 0: รายการ "รับเข้าล่วงหน้า" — ใส่ไฟล์/กรอกไว้แล้ว แต่วันที่ยังไม่ถึง
+    // view current_stock_invoices นับเฉพาะของที่เข้าคลังแล้ว จึงต้องดึงจาก paper_invoices ตรงๆ มารวม
+    let futureRows = [];
+    if (filterStatus === '' || filterStatus === 'pending') {
+      let fq = supabase.from('paper_invoices').select('*')
+        .or(`receive_date.gt.${todayStr},invoice_date.gt.${todayStr}`)
+        .order('paper_lot', { ascending: true });
+      fq = applyCommon(fq);
+      const { data: fData, error: fErr } = await fq;
+      if (fErr) console.warn('โหลดรายการล่วงหน้าไม่ได้:', fErr.message);
+      futureRows = fData || [];
+    }
+    const dateKeyOf = (r) => r.invoice_date || r.receive_date || '(ไม่ระบุ)';
 
     // Step 1: ดึง distinct invoice_dates ที่ตรงกับ filter (เรียงจากใหม่ → เก่า)
     // ใช้สำหรับ pagination — หน้าละ listDatesPerPage วัน
-    let dq = supabase.from('current_stock_invoices')
-      .select('invoice_date')
-      .order('invoice_date', { ascending: false, nullsFirst: false });
-    if (filterSupp)     dq = dq.eq('supplier', filterSupp);
-    if (filterStatus)   dq = dq.eq('computed_status', filterStatus);
-    if (filterType) dq = dq.eq('paper_type', filterType);
-    if (filterProject)  dq = dq.eq('project_code', filterProject);
-    if (search) {
-      dq = dq.or(`paper_lot.ilike.%${search}%,paper_lot_normalized.ilike.%${search.replace(/-/g,'').toUpperCase()}%,invoice_no.ilike.%${search}%,supplier.ilike.%${search}%`);
+    let allDateRows = [];
+    if (filterStatus !== 'pending') {
+      let dq = supabase.from('current_stock_invoices')
+        .select('id, invoice_date')
+        .order('invoice_date', { ascending: false, nullsFirst: false });
+      if (filterStatus) dq = dq.eq('computed_status', filterStatus);
+      dq = applyCommon(dq);
+      const { data, error: dErr } = await dq;
+      if (dErr) throw dErr;
+      allDateRows = data || [];
     }
-    const { data: allDateRows, error: dErr } = await dq;
-    if (dErr) throw dErr;
 
-    // distinct dates (ลบซ้ำ)
-    const allDates = [...new Set((allDateRows || []).map(r => r.invoice_date || '(ไม่ระบุ)'))];
+    // distinct dates (ลบซ้ำ) — รวมวันที่ของรายการล่วงหน้า แล้วเรียงใหม่ → เก่า
+    const dateSet = new Set(allDateRows.map(r => r.invoice_date || '(ไม่ระบุ)'));
+    futureRows.forEach(r => dateSet.add(dateKeyOf(r)));
+    const allDates = [...dateSet].sort((a, b) => {
+      if (a === b) return 0;
+      if (a === '(ไม่ระบุ)') return 1;
+      if (b === '(ไม่ระบุ)') return -1;
+      return a < b ? 1 : -1;
+    });
     const totalDates = allDates.length;
     const totalPages = Math.max(1, Math.ceil(totalDates / state.listDatesPerPage));
     // ถ้าระบุ focusDate (เช่นหลังบันทึกราคา) → เด้งไปหน้าที่มีวันนั้นเสมอ
@@ -4245,32 +4373,55 @@ async function loadList(focusDate = null) {
 
     // Step 2: ดึง rows ทั้งหมดของ dates ในหน้านี้
     let rows = [];
-    let totalCount = 0;
-    if (pageDates.length > 0) {
+    if (pageDates.length > 0 && filterStatus !== 'pending') {
       const realDates = pageDates.filter(d => d !== '(ไม่ระบุ)');
       let q = supabase.from('current_stock_invoices')
-        .select('*', { count: 'exact' })
+        .select('*')
         .in('invoice_date', realDates.length ? realDates : ['__none__'])
         .order('invoice_date', { ascending: false, nullsFirst: false })
         .order('supplier',     { ascending: true })
         .order('invoice_no',   { ascending: true })
         .order('paper_lot',    { ascending: true });
-      if (filterSupp)     q = q.eq('supplier', filterSupp);
-      if (filterStatus)   q = q.eq('computed_status', filterStatus);
-      if (filterType) q = q.eq('paper_type', filterType);
-      if (filterProject)  q = q.eq('project_code', filterProject);
-      if (search) {
-        q = q.or(`paper_lot.ilike.%${search}%,paper_lot_normalized.ilike.%${search.replace(/-/g,'').toUpperCase()}%,invoice_no.ilike.%${search}%,supplier.ilike.%${search}%`);
-      }
+      if (filterStatus) q = q.eq('computed_status', filterStatus);
+      q = applyCommon(q);
       // ดึงทั้งหมดของวันที่เลือก (ไม่มี .range() — ป้องกันตัดกลางวัน)
-      const { data, count, error } = await q;
+      const { data, error } = await q;
       if (error) throw error;
       rows = data || [];
-      totalCount = count || 0;
     }
 
+    // รวมรายการล่วงหน้าของวันที่ในหน้านี้ (ตัดตัวที่ view ส่งมาแล้วออก)
+    const seenIds = new Set(rows.map(r => r.id));
+    const pageDateSet = new Set(pageDates);
+    for (const f of futureRows) {
+      if (seenIds.has(f.id) || !pageDateSet.has(dateKeyOf(f))) continue;
+      seenIds.add(f.id);
+      rows.push(Object.assign({}, f, {
+        // ยังไม่มีการตัดออก = แก้ไข/ลบ batch ได้เหมือนของ in_stock (ป้ายที่แสดงใช้ธง _future)
+        computed_status: f.status === 'used' ? 'used' : 'in_stock',
+        computed_remaining_kg: f.remaining_weight_kg ?? f.weight_kg
+      }));
+    }
+    // ติดธง "ล่วงหน้า" ให้ทุกแถวที่วันรับเข้ายังไม่ถึง
+    rows.forEach(r => {
+      const eff = r.receive_date || r.invoice_date || '';
+      r._future = !!eff && eff > todayStr;
+    });
+    rows.sort((a, b) => {
+      const da = dateKeyOf(a), db = dateKeyOf(b);
+      if (da !== db) {
+        if (da === '(ไม่ระบุ)') return 1;
+        if (db === '(ไม่ระบุ)') return -1;
+        return da < db ? 1 : -1;
+      }
+      return String(a.supplier || '').localeCompare(String(b.supplier || '')) ||
+             String(a.invoice_no || '').localeCompare(String(b.invoice_no || '')) ||
+             String(a.paper_lot || '').localeCompare(String(b.paper_lot || ''));
+    });
+
     // แสดงจำนวนรวม (ทุก record ที่ match filter)
-    const totalAll = allDateRows?.length ?? 0;
+    const viewIds = new Set(allDateRows.map(r => r.id));
+    const totalAll = allDateRows.length + futureRows.filter(f => !viewIds.has(f.id)).length;
     $('#list-count').textContent = totalAll.toLocaleString();
     state.listData = rows;
     renderGroupedList(rows, totalDates, totalPages);
@@ -4325,7 +4476,9 @@ function renderGroupedList(rows, totalDates, totalPages) {
   const container = $('#l-grouped-list');
 
   if (!rows.length) {
-    container.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-dim)">ไม่พบข้อมูล</div>';
+    const priceMode = $('#l-filter-price')?.value || '';
+    const emptyMsg = priceMode === 'none' ? '✅ ไม่มีรายการที่ยังไม่ได้ใส่ราคา (ตามตัวกรองที่เลือก)' : 'ไม่พบข้อมูล';
+    container.innerHTML = `<div style="text-align:center; padding:40px; color:var(--text-dim)">${emptyMsg}</div>`;
     $('#l-pagination').innerHTML = '';
     return;
   }
@@ -4371,6 +4524,18 @@ function renderGroupedList(rows, totalDates, totalPages) {
 
     const isFirst = dayIdx === 0;
     const dayId = `day-${dayIdx}`;
+    // วันนี้มีม้วนที่ยังไม่ถึงวันรับเข้ากี่ม้วน
+    let dayFuture = 0;
+    for (const [_s, poMap] of supMap.entries())
+      for (const [_p, invMap] of poMap.entries())
+        for (const [_i, arr] of invMap.entries())
+          dayFuture += arr.filter(r => r._future).length;
+    const futureTag = dayFuture > 0
+      ? `<span class="group-day-tag tag-future">⏳ ล่วงหน้า${dayFuture < dayRolls ? ' ' + dayFuture + ' ม้วน' : ''}</span>`
+      : '';
+    const noPriceTag = (dayStat.total - dayStat.hasPrice) > 0
+      ? `<span class="group-day-tag manager-only" style="background:#fbbf24;color:#422006;font-weight:700;">💰 ยังไม่ใส่ราคา ${dayStat.total - dayStat.hasPrice}</span>`
+      : '';
     const valStr = dayStat.value > 0
       ? `<span class="manager-only" style="color:#059669;font-weight:600;"> · ${formatPrice(dayStat.value)} บาท</span>`
       : '';
@@ -4382,6 +4547,7 @@ function renderGroupedList(rows, totalDates, totalPages) {
             <span class="group-day-arrow">▶</span>
             <span class="group-day-date">${escapeHtml(date)}</span>
             <span class="group-day-tag">${supMap.size} supplier${supMap.size > 1 ? 's' : ''}</span>
+            ${futureTag}${noPriceTag}
           </div>
           <div class="group-day-stats">${dayRolls} ม้วน<span class="manager-only"> · ${formatNumber(dayStat.weight)} kg</span>${valStr}</div>
         </div>
@@ -4468,6 +4634,14 @@ function renderGroupedList(rows, totalDates, totalPages) {
           const invValStr = invStat.value > 0
             ? `<span class="manager-only" style="color:#059669;font-weight:600;"> · ${formatPrice(invStat.value)} บาท</span>`
             : '';
+          const invNoPrice = invStat.total - invStat.hasPrice;
+          const invNoPriceChip = invNoPrice > 0
+            ? `<span class="noprice-chip manager-only">💰 ยังไม่ใส่ราคา ${invNoPrice}/${invStat.total}</span>`
+            : '';
+          const invFutureRow = arr.find(r => r._future);
+          const invFutureChip = invFutureRow
+            ? `<span class="future-chip">⏳ รอรับเข้า ${escapeHtml(invFutureRow.receive_date || invFutureRow.invoice_date || '')}</span>`
+            : '';
 
           html += `
             <div class="group-inv${isFirstInv ? ' expanded' : ''}" data-supplier="${escapeHtml(supplier)}" data-target="${invId}" data-invkey="${escapeHtml(supplier + ' ::: ' + invoice_no + ' ::: ' + date)}">
@@ -4477,6 +4651,7 @@ function renderGroupedList(rows, totalDates, totalPages) {
                   <span class="group-inv-supplier">${escapeHtml(supplier)}</span>
                   <span class="group-inv-no">${escapeHtml(invoice_no)}</span>
                   <span class="group-inv-count">${arr.length} ม้วน</span>
+                  ${invFutureChip}${invNoPriceChip}
                   ${currentAdmin ? `
                     <button class="btn-bulk-price" onclick="event.stopPropagation();window.openBulkPrice('${escapeHtml(supplier)}','${escapeHtml(invoice_no)}','${date}')">💰 ใส่ราคา</button>
                     <button class="btn-edit-batch" onclick="event.stopPropagation();window.openEditBatch('${escapeHtml(supplier)}','${escapeHtml(invoice_no)}','${date}')" title="แก้ไขทั้ง batch">✏️ แก้ batch</button>
@@ -4517,7 +4692,7 @@ function renderGroupedList(rows, totalDates, totalPages) {
                       <td class="td-mono td-right manager-only-cell">${formatNumber(r.computed_remaining_kg ?? r.remaining_weight_kg)}</td>
                       <td class="td-right price-cell manager-only-cell ${r.price_per_kg ? '' : 'no-price'}">${r.price_per_kg ? formatPrice(r.price_per_kg) : '—'}</td>
                       <td class="td-right manager-only-cell" style="color:#059669;font-weight:500;">${rollValue ? formatPrice(rollValue) : '—'}</td>
-                      <td><span class="status-badge status-${r.computed_status || 'in_stock'}">${escapeHtml(r.computed_status || 'in_stock')}</span></td>
+                      <td><span class="status-badge status-${r._future ? 'pending' : (r.computed_status || 'in_stock')}">${r._future ? 'รอรับเข้า' : escapeHtml(r.computed_status || 'in_stock')}</span></td>
                       ${currentAdmin ? `
                         <td>
                           <div class="row-actions">
@@ -4642,8 +4817,13 @@ function setupListFilters() {
     state.listDatePage = 1;
     loadList();
   });
-  $('#l-refresh').addEventListener('click', loadList);
-  $('#l-show-no-po').addEventListener('change', () => { state.listPage = 1; loadList(); });
+  const priceFilter = $('#l-filter-price');
+  if (priceFilter) priceFilter.addEventListener('change', () => {
+    state.listDatePage = 1;
+    loadList();
+  });
+  $('#l-refresh').addEventListener('click', () => loadList());
+  $('#l-show-no-po').addEventListener('change', () => { state.listDatePage = 1; loadList(); });
 }
 
 // ============================================================
@@ -4830,6 +5010,11 @@ window.openEditRoll = async function(id) {
   supSel.innerHTML = state.suppliers.map(s => 
     `<option value="${escapeHtml(s.code)}" ${s.code === row.supplier ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
   ).join('');
+  // supplier ที่กรอกมือ (ไม่อยู่ใน master) → เพิ่มเป็นตัวเลือกไว้ ไม่ให้ค่าถูกเปลี่ยนเองตอนบันทึก
+  if (row.supplier && !state.suppliers.some(s => s.code === row.supplier)) {
+    supSel.insertAdjacentHTML('afterbegin',
+      `<option value="${escapeHtml(row.supplier)}" selected>${escapeHtml(row.supplier)}</option>`);
+  }
   
   $('#editInvoiceNo').value = row.invoice_no || '';
   $('#editPaperType').value = row.paper_type || '';
@@ -5495,6 +5680,15 @@ window.openEditBatch = async function(supplier, invoice_no, date) {
   // Pre-fill ค่าปัจจุบัน (จาก row แรก — เพราะ batch ควรมีค่าตรงกัน)
   const sample = rolls[0];
   $('#editBatchInvoiceNo').value = sample.invoice_no || '';
+  {
+    // เติม supplier จาก master + supplier ของ batch นี้ (กรณีกรอกมือ) ให้เลือกได้ครบ
+    const ebSel = $('#editBatchSupplier');
+    const have = new Set(Array.from(ebSel.options).map(o => o.value));
+    const extra = state.suppliers.map(s => s.code).concat(sample.supplier ? [sample.supplier] : []);
+    for (const code of extra) {
+      if (code && !have.has(code)) { ebSel.add(new Option(code, code)); have.add(code); }
+    }
+  }
   $('#editBatchSupplier').value = sample.supplier || '';
   $('#editBatchInvoiceDate').value = sample.invoice_date || '';
   $('#editBatchReceiveDate').value = sample.receive_date || '';

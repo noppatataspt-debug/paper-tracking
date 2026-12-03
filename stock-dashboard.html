@@ -759,6 +759,94 @@ body {
   font-style: italic;
 }
 
+/* === Aging — ปรับ font/โทนสีให้เข้าชุดกับ tab อื่น (layout เดิมทั้งหมด) ===
+   ใช้ชุดสีสถานะเดียวกับทั้ง dashboard: เขียว success → เหลือง warning → ส้ม → แดง danger */
+.aging-charts-section {
+  --ag-bucket-fresh: #16a34a;
+  --ag-bucket-watch: #f59e0b;
+  --ag-bucket-aging: #ea580c;
+  --ag-bucket-stale: #b91c1c;
+}
+.aging-bucket { border: 1px solid transparent; }
+.aging-0-30    { background: var(--success-bg); color: #166534; border-color: #bbf7d0; }
+.aging-31-60   { background: var(--warning-bg); color: #92400e; border-color: #fde68a; }
+.aging-61-90   { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+.aging-over-90 { background: var(--danger-bg); color: #991b1b; border: 1px solid #fca5a5; }
+.aging-label { font-weight: 600; }
+.aging-count { line-height: 1.1; }
+.aging-kg    { font-weight: 500; }
+.aging-value { font-weight: 600; }
+
+.aging-kpi-banner {
+  background: var(--danger-bg);
+  border: 1px solid #fecaca;
+  border-left: 4px solid var(--danger);
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.aging-kpi-banner .label { font-weight: 600; color: #991b1b; }
+.aging-kpi-banner .value { font-size: 28px; font-weight: 700; color: #991b1b; line-height: 1.1; }
+.aging-kpi-banner .sub   { color: #b91c1c; }
+.aging-export-btn { background: var(--danger); font-family: inherit; font-weight: 600; }
+.aging-export-btn.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border-strong); }
+.aging-export-btn.secondary:hover { background: var(--panel-2); }
+
+.aging-insight-banner {
+  background: var(--warning-bg);
+  border: 1px solid #fde68a;
+  border-left: 4px solid var(--warning);
+}
+.aging-insight-item { color: #92400e; }
+.aging-insight-item b { color: #78350f; }
+
+.aging-page-filter .aging-cat-btn,
+.aging-cat-btn, .aging-sort-btn { font-family: inherit; }
+
+.ag-chart-block { border-radius: 12px; padding: 20px; }
+.ag-chart-title { font-size: 16px; }
+.ag-stacked-legend { font-weight: 500; }
+.ag-stacked-legend .legend-item-unit { font-weight: 600; }
+
+.aging-stack-row { margin-bottom: 10px; }
+.aging-stack-row .stack-label { font-size: 14px; font-weight: 600; }
+.aging-stack-row .stack-bar {
+  height: 34px; border-radius: 6px; border: none; background: transparent; gap: 2px;
+}
+.aging-stack-row .stack-seg { font-size: 12px; font-weight: 600; border-radius: 3px; }
+.aging-stack-row .stack-val { font-size: 14px; font-weight: 600; }
+.aging-bucket-color-31-60 { color: #451a03 !important; }
+
+.aging-heat-head { padding: 10px 6px; }
+.aging-heat-head .head-label { font-family: 'IBM Plex Sans Thai', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-dim); }
+.aging-heat-head .head-tag { font-weight: 600; letter-spacing: 0; }
+.aging-heat-rowlabel { font-size: 14px; font-weight: 600; padding: 12px 14px; }
+.aging-heat-cell { font-size: 15px; font-weight: 600; padding: 14px 6px; }
+.aging-heat-cell .heat-sub { font-family: 'IBM Plex Sans Thai', sans-serif; font-size: 11px; opacity: 0.8; }
+.aging-heat-cell.h-0 { background: var(--panel-2); color: var(--text-muted); opacity: 0.7; font-size: 15px; }
+.aging-heat-cell.h-1 { background: #fef9c3; color: #713f12; }
+.aging-heat-cell.h-2 { background: #fde68a; color: #713f12; }
+.aging-heat-cell.h-3 { background: #fdba74; color: #7c2d12; }
+.aging-heat-cell.h-4 { background: #f87171; color: #450a0a; }
+.aging-heat-cell.h-5 { background: #dc2626; color: white; }
+.aging-heat-total {
+  background: #e2e8f0; color: var(--text);
+  font-size: 15px; font-weight: 700; padding: 14px 6px;
+}
+.ag-heatmap-note { font-style: normal; }
+
+/* === Trend — legend แบบสัดส่วน === */
+.trend-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center;
+  margin: 4px 0 10px; font-size: 13px; color: var(--text-dim);
+}
+.trend-legend .tl-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.trend-legend .tl-sw { display: inline-flex; gap: 2px; }
+.trend-legend .tl-sw i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.trend-legend .tl-name { color: var(--text); font-weight: 600; }
+.trend-legend .tl-pct { font-family: var(--mono); font-size: 12px; }
+.trend-legend .tl-head { font-weight: 600; color: var(--text); }
+
+
 @media (max-width: 768px) {
   .ag-chart-block { padding: 14px 14px; }
   .aging-heatmap-grid { grid-template-columns: 90px repeat(4, 1fr) 60px; }
@@ -1680,8 +1768,16 @@ body {
           <select id="trend-project" class="filter-select"><option value="all">ทุกโครงการ</option></select>
           <label style="font-size:13px;color:var(--text-dim);">ประเภท:</label>
           <select id="trend-type" class="filter-select"><option value="all">ทุกประเภท</option></select>
+          <label style="font-size:13px;color:var(--text-dim);font-weight:600;">แสดงสัดส่วน:</label>
+          <select id="trend-breakdown" class="filter-select" title="แบ่งสีในแท่งกราฟตามสัดส่วน">
+            <option value="none">ไม่แสดง</option>
+            <option value="sup">ตาม Supplier</option>
+            <option value="proj">ตามโครงการ</option>
+            <option value="type">ตามประเภท</option>
+          </select>
         </div>
       </div>
+      <div class="trend-legend" id="trendLegend"></div>
       <div class="trend-chart-wrap"><canvas id="trendChart"></canvas></div>
     </div>
     <div class="section">
@@ -3453,9 +3549,9 @@ function renderAgingV2Heatmap(filtered) {
   // header row
   const bucketTagColors = {
     '0-30':  '#16a34a',
-    '31-60': '#eab308',
-    '61-90': '#f97316',
-    'over90':'#991b1b'
+    '31-60': '#d97706',
+    '61-90': '#ea580c',
+    'over90':'#b91c1c'
   };
   let html = `<div class="aging-heatmap-grid">`;
   html += `<div class="aging-heat-corner"></div>`;
@@ -3777,23 +3873,153 @@ async function loadTrend() {
 
     if (!isRequestStillCurrent('trend', myToken)) return;
 
+    // ---- โหมดแสดงสัดส่วน: แบ่งสีในแท่งตาม Supplier / โครงการ / ประเภท ----
+    const breakdown = $('#trend-breakdown')?.value || 'none';
+    const legendEl = $('#trendLegend');
+    const TREND_IN  = '#2f9e6b';   // รับเข้า — เขียว
+    const TREND_OUT = '#e0605a';   // จ่ายออก — แดง
+    // ไล่เฉดเข้ม → อ่อน (อันดับ 1 เข้มสุด) + สีเทาอมโทนสำหรับ "อื่นๆ"
+    const RAMP_IN  = ['#17694a', '#2f9e6b', '#62c394', '#9addb9', '#c9eedb'];
+    const RAMP_OUT = ['#a63a36', '#e0605a', '#ee918c', '#f6bcb8', '#fbdcd9'];
+    const OTHER_IN = '#dfe7e2', OTHER_OUT = '#ebe2e1';
+    const OTHER_KEY = '__OTHER__';
+
+    let datasets, stacked = false, catInfo = [];
+    if (breakdown === 'none') {
+      datasets = [
+        { label: `รับเข้า (${uLbl})`, data: dataIn, backgroundColor: TREND_IN, borderRadius: 4, maxBarThickness: 48 },
+        { label: `จ่ายออก (${uLbl})`, data: dataOut, backgroundColor: TREND_OUT, borderRadius: 4, maxBarThickness: 48 }
+      ];
+    } else {
+      stacked = true;
+      const keyOf = breakdown === 'sup'  ? (r => r.sup || '(ไม่ระบุ)')
+                  : breakdown === 'proj' ? (r => r.proj)
+                  :                        (r => r.type || '(ไม่ระบุ)');
+      const labelOf = breakdown === 'proj' ? projLabel : (k => k);
+      const mIdx = new Map(months.map((m, i) => [m, i]));
+      const agg = new Map();   // key -> { in:[12], out:[12], total }
+      const add = (rows, dir) => {
+        for (const r of rows) {
+          const i = mIdx.get(r.month);
+          if (i === undefined) continue;
+          const k = keyOf(r);
+          if (!agg.has(k)) agg.set(k, { in: new Array(months.length).fill(0), out: new Array(months.length).fill(0), total: 0 });
+          const a = agg.get(k), v = metric(r);
+          a[dir][i] += v; a.total += v;
+        }
+      };
+      add(insN.filter(keep), 'in');
+      add(outsN.filter(keep), 'out');
+
+      // อันดับตามยอดรวม 12 เดือน — แสดง 5 อันดับแรก ที่เหลือรวมเป็น "อื่นๆ"
+      const ranked = [...agg.entries()].sort((x, y) => y[1].total - x[1].total);
+      const top = ranked.slice(0, RAMP_IN.length);
+      const rest = ranked.slice(RAMP_IN.length);
+      catInfo = top.map(([k, a], i) => ({ key: k, label: labelOf(k), in: a.in, out: a.out, cIn: RAMP_IN[i], cOut: RAMP_OUT[i], dark: i < 2 }));
+      if (rest.length) {
+        const o = { key: OTHER_KEY, label: `อื่นๆ (${rest.length} รายการ)`, in: new Array(months.length).fill(0), out: new Array(months.length).fill(0), cIn: OTHER_IN, cOut: OTHER_OUT, dark: false };
+        for (const [, a] of rest) for (let i = 0; i < months.length; i++) { o.in[i] += a.in[i]; o.out[i] += a.out[i]; }
+        catInfo.push(o);
+      }
+      datasets = [];
+      for (const dir of ['in', 'out']) {
+        for (const c of catInfo) {
+          datasets.push({
+            label: c.label, stack: dir, _dir: dir, _dark: c.dark,
+            data: c[dir].map(v => Math.round(v)),
+            backgroundColor: dir === 'in' ? c.cIn : c.cOut,
+            borderColor: '#ffffff', borderWidth: { top: 1, bottom: 1 }, borderSkipped: false,
+            maxBarThickness: 56
+          });
+        }
+      }
+    }
+
+    // legend ของโหมดสัดส่วน (HTML) — สี รับเข้า|จ่ายออก ของแต่ละกลุ่ม + สัดส่วนรวม 12 เดือน
+    if (legendEl) {
+      if (!stacked) {
+        legendEl.innerHTML = '';
+      } else {
+        const sumIn = dataIn.reduce((a, b) => a + b, 0), sumOut = dataOut.reduce((a, b) => a + b, 0);
+        const p = (v, t) => t > 0 ? (v / t * 100).toFixed(1) + '%' : '–';
+        legendEl.innerHTML =
+          `<span class="tl-head">สัดส่วน 12 เดือน (รับเข้า / จ่ายออก):</span>` +
+          catInfo.map(c => {
+            const ci = c.in.reduce((a, b) => a + b, 0), co = c.out.reduce((a, b) => a + b, 0);
+            return `<span class="tl-item" title="รับเข้า ${fmtTip(Math.round(ci))} · จ่ายออก ${fmtTip(Math.round(co))}">
+              <span class="tl-sw"><i style="background:${c.cIn}"></i><i style="background:${c.cOut}"></i></span>
+              <span class="tl-name">${escapeHtml(c.label)}</span>
+              <span class="tl-pct">${p(ci, sumIn)} / ${p(co, sumOut)}</span>
+            </span>`;
+          }).join('');
+      }
+    }
+
+    // เขียน % ลงบนช่องสีที่ใหญ่พอ (เฉพาะโหมดสัดส่วน)
+    const pctLabelPlugin = {
+      id: 'trendPctLabels',
+      afterDatasetsDraw(chart) {
+        if (!stacked) return;
+        const c2 = chart.ctx;
+        c2.save();
+        c2.font = "600 10px 'JetBrains Mono', monospace";
+        c2.textAlign = 'center'; c2.textBaseline = 'middle';
+        chart.data.datasets.forEach((ds, di) => {
+          const meta = chart.getDatasetMeta(di);
+          if (meta.hidden) return;
+          const totals = ds._dir === 'in' ? dataIn : dataOut;
+          meta.data.forEach((bar, i) => {
+            const v = ds.data[i], t = totals[i];
+            if (!v || !t) return;
+            const h = Math.abs(bar.base - bar.y);
+            if (h < 14 || bar.width < 30) return;
+            c2.fillStyle = ds._dark ? '#ffffff' : '#1f2937';
+            c2.fillText(Math.round(v / t * 100) + '%', bar.x, (bar.base + bar.y) / 2);
+          });
+        });
+        c2.restore();
+      }
+    };
+
     if (trendChart) trendChart.destroy();
     trendChart = new Chart(ctx, {
       type: 'bar',
-      data: {
-        labels: months,
-        datasets: [
-          { label: `รับเข้า (${uLbl})`, data: dataIn, backgroundColor: 'rgba(22, 163, 74, 0.7)', borderColor: 'rgb(22, 163, 74)', borderWidth: 1 },
-          { label: `จ่ายออก (${uLbl})`, data: dataOut, backgroundColor: 'rgba(220, 38, 38, 0.7)', borderColor: 'rgb(220, 38, 38)', borderWidth: 1 }
-        ]
-      },
+      data: { labels: months, datasets },
+      plugins: [pctLabelPlugin],
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'top' },
-          tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtTip(c.raw)}` } }
+          legend: stacked ? {
+            position: 'top',
+            onClick: () => {},
+            labels: {
+              usePointStyle: true, pointStyle: 'rectRounded',
+              generateLabels: () => [
+                { text: `รับเข้า (${uLbl}) — โทนเขียว`, fillStyle: TREND_IN, strokeStyle: TREND_IN, lineWidth: 0, pointStyle: 'rectRounded' },
+                { text: `จ่ายออก (${uLbl}) — โทนแดง`, fillStyle: TREND_OUT, strokeStyle: TREND_OUT, lineWidth: 0, pointStyle: 'rectRounded' }
+              ]
+            }
+          } : { position: 'top', labels: { usePointStyle: true, pointStyle: 'rectRounded' } },
+          tooltip: {
+            callbacks: stacked ? {
+              title: items => items.length ? `${items[0].label} · ${items[0].dataset._dir === 'in' ? 'รับเข้า' : 'จ่ายออก'}` : '',
+              label: c => {
+                const t = (c.dataset._dir === 'in' ? dataIn : dataOut)[c.dataIndex];
+                const pc = t > 0 ? (c.raw / t * 100).toFixed(1) : '0.0';
+                return `${c.dataset.label}: ${fmtTip(c.raw)} (${pc}%)`;
+              },
+              footer: items => {
+                if (!items.length) return '';
+                const d = items[0].dataset._dir, i = items[0].dataIndex;
+                return `รวม${d === 'in' ? 'รับเข้า' : 'จ่ายออก'}: ${fmtTip((d === 'in' ? dataIn : dataOut)[i])}`;
+              }
+            } : { label: c => `${c.dataset.label}: ${fmtTip(c.raw)}` }
+          }
         },
-        scales: { y: { beginAtZero: true, ticks: { callback: fmtTick } } }
+        scales: {
+          x: { stacked, grid: { display: false } },
+          y: { stacked, beginAtZero: true, ticks: { callback: fmtTick }, grid: { color: '#eef2f6' }, border: { display: false } }
+        }
       }
     });
 
@@ -6645,7 +6871,7 @@ if (_usageShowStock) {
     $('#usage-table-wrap').classList.toggle('usage-hide-stock-col', !_usageShowStock.checked);
   });
 }
-for (const id of ['#trend-supplier', '#trend-project', '#trend-type', '#trend-unit']) {
+for (const id of ['#trend-supplier', '#trend-project', '#trend-type', '#trend-unit', '#trend-breakdown']) {
   const el = $(id);
   if (el) el.addEventListener('change', loadTrend);
 }

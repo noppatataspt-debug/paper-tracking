@@ -326,6 +326,7 @@ body {
 .list-controls .custom-range input[type="date"] { flex: none; min-width: auto; }
 .list-controls .range-sep { color: var(--text-dim); font-weight: 700; }
 .list-controls .btn-clear { background: #6b7280; }
+.list-controls select#filterCheck.active { border-color: #dc2626; background: #fef2f2; color: #991b1b; font-weight: 700; }
 .list-controls .btn-clear:hover { background: #4b5563; }
 .filter-count { font-size: 12px; color: var(--text-dim); margin: -4px 0 10px 2px; min-height: 16px; }
 
@@ -840,13 +841,13 @@ body {
         <div class="stat-value" id="statMonth">0</div>
         <div class="stat-label">เดือนนี้ (ม้วน)</div>
       </div>
-      <div class="stat">
+      <div class="stat" style="cursor:pointer;" title="คลิกเพื่อดูเฉพาะรายการที่ยังไม่มีข้อมูลรับเข้า" onclick="window.setCheckFilter('noin')">
         <div class="stat-value" id="statPreStock">0</div>
         <div class="stat-label">⚠️ Pre-stock</div>
       </div>
     </div>
 
-    <div id="statSuspectCard" style="display:none; margin:0 0 14px; padding:12px 16px; background:#fef2f2; border:1.5px solid #fca5a5; border-radius:10px;">
+    <div id="statSuspectCard" title="คลิกเพื่อดูเฉพาะรายการเหล่านี้" onclick="window.setCheckFilter('suspect')" style="display:none; cursor:pointer; margin:0 0 14px; padding:12px 16px; background:#fef2f2; border:1.5px solid #fca5a5; border-radius:10px;">
       <div style="font-weight:700; color:#991b1b; font-size:14px;">
         🔍 มี <span id="statSuspect">0</span> ม้วนที่ยังไม่มีใบรับเข้าเกิน 7 วัน
       </div>
@@ -863,6 +864,14 @@ body {
       </select>
       <select id="filterType" title="กรองตามประเภทกระดาษ">
         <option value="">ทุกประเภท</option>
+      </select>
+      <select id="filterCheck" title="กรองรายการที่ต้องตรวจสอบ">
+        <option value="" data-label="ทุกรายการ">ทุกรายการ</option>
+        <option value="problem" data-label="⚠️ ต้องตรวจสอบ (ทั้งหมด)">⚠️ ต้องตรวจสอบ (ทั้งหมด)</option>
+        <option value="dup" data-label="🔴 Lot ซ้ำ">🔴 Lot ซ้ำ</option>
+        <option value="noin" data-label="📦 ยังไม่มีข้อมูลรับเข้า">📦 ยังไม่มีข้อมูลรับเข้า</option>
+        <option value="suspect" data-label="🔍 ค้างเกิน 7 วัน (เลข lot น่าจะผิด)">🔍 ค้างเกิน 7 วัน (เลข lot น่าจะผิด)</option>
+        <option value="voided" data-label="↩ ยกเลิกแล้ว (VOIDED)">↩ ยกเลิกแล้ว (VOIDED)</option>
       </select>
       <select id="filterPeriod">
         <option value="today">วันนี้</option>
@@ -1207,6 +1216,19 @@ function isSuspectWrongLot(o) {
   return !o.voided && !o.paper_invoice_id
     && (daysAgo(o.outflow_date) ?? 0) > PRESTOCK_CHECK_DAYS;
 }
+
+// แถวที่ยังไม่มีข้อมูลรับเข้า (pre-stock ที่รอลงใบรับเข้า หรือผูกกับใบรับเข้าไม่ได้)
+function isNoInbound(o) {
+  return !o.voided && (!o.paper_invoice_id || o.outflow_reason === 'pre_stock');
+}
+
+// ตั้งค่าตัวกรอง "รายการที่ต้องตรวจสอบ" (เรียกจากการ์ดสถิติด้านบน)
+window.setCheckFilter = function(val) {
+  const sel = document.getElementById('filterCheck');
+  if (!sel) return;
+  sel.value = (sel.value === val) ? '' : val;   // คลิกซ้ำ = ยกเลิกตัวกรอง
+  renderList();
+};
 
 function normalize(lot) {
   return (lot || '').toUpperCase().replace(/-/g, '').trim();
@@ -2022,53 +2044,20 @@ function renderList() {
   if (supFilter)  filtered = filtered.filter(o => (o.supplier_name || '') === supFilter);
   if (typeFilter) filtered = filtered.filter(o => (o.paper_type || '') === typeFilter);
 
-  currentFiltered = filtered;  // เก็บไว้ให้ Export ใช้ (export เฉพาะที่กรองอยู่)
-
-  // อัปเดตตัวนับผลลัพธ์
-  const countEl = document.getElementById('filterCount');
-  if (countEl) {
-    const activeRolls = filtered.filter(o => !o.voided).length;
-    const activeKg = Math.round(filtered.filter(o => !o.voided).reduce((s, o) => s + (Number(o.weight_kg) || 0), 0));
-    const totalActive = allOutflows.filter(o => !o.voided).length;
-    const hasFilter = search || supFilter || typeFilter;
-    countEl.textContent = hasFilter
-      ? `🔎 แสดง ${activeRolls.toLocaleString()} ม้วน · ${activeKg.toLocaleString()} kg (กรองจากทั้งหมด ${totalActive.toLocaleString()} ม้วน)`
-      : `รวม ${activeRolls.toLocaleString()} ม้วน · ${activeKg.toLocaleString()} kg`;
-  }
-  
-  const list = document.getElementById('outflowList');
-  
-  if (filtered.length === 0) {
-    list.innerHTML = '<div class="empty-state"><div class="icon">📭</div><div>ไม่พบรายการ</div></div>';
-    return;
-  }
-  
-  // ====== Group: วันที่ → เครื่อง ======
-  const byDate = {};
-  filtered.forEach(o => {
-    const date = o.outflow_date || 'unknown';
-    if (!byDate[date]) byDate[date] = {};
-    const m = o.machine_id || 'unknown';
-    if (!byDate[date][m]) byDate[date][m] = [];
-    byDate[date][m].push(o);
-  });
-  
-  const sortedDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
-
-  // หา paper_lot_normalized ที่ซ้ำกัน — นับข้ามวัน (ม้วนเดียวกันใช้ได้แค่ครั้งเดียว)
-  // key = lot_normalized (ไม่ผูกกับวันแล้ว) → ถ้าเจอมากกว่า 1 row = ซ้ำ
+  // ====== ตรวจ Lot ซ้ำ — คิดจากทุกแถวที่โหลดมา (ไม่ขึ้นกับตัวกรอง) + ถามฐานข้อมูลข้ามช่วงเวลา ======
+  // key = lot_normalized (ม้วนเดียวกันใช้ได้แค่ครั้งเดียว) → เจอมากกว่า 1 row = ซ้ำ
   const dupIds = new Set();
   const dupNote = new Map();       // id -> ข้อความบอกว่าซ้ำกี่ครั้ง เมื่อไหร่
   const lotCount = {};
   const shownLots = new Set();
-  filtered.forEach(o => {
+  allOutflows.forEach(o => {
     if (o.voided) return;
     const k = (o.paper_lot_normalized || '').toUpperCase();
     if (!k) return;
     lotCount[k] = (lotCount[k] || 0) + 1;
     shownLots.add(k);
   });
-  filtered.forEach(o => {
+  allOutflows.forEach(o => {
     if (o.voided) return;
     const k = (o.paper_lot_normalized || '').toUpperCase();
     if (!k) return;
@@ -2084,7 +2073,7 @@ function renderList() {
       }
     }
   });
-  
+
   // เติมข้อมูลจากฐานข้อมูลแล้ว re-render ครั้งเดียว (lot นอกช่วงเวลาที่เลือกจะถูกนับด้วย)
   if (!_dupFetching && shownLots.size > 0) {
     const need = [...shownLots].filter(k => !_dupInfo.has(k));
@@ -2096,6 +2085,62 @@ function renderList() {
         .finally(() => { _dupFetching = false; });
     }
   }
+
+  // ====== ตัวกรอง "รายการที่ต้องตรวจสอบ" ======
+  const checkTests = {
+    dup:     o => dupIds.has(o.id),
+    noin:    o => isNoInbound(o),
+    suspect: o => isSuspectWrongLot(o),
+    voided:  o => !!o.voided,
+    problem: o => dupIds.has(o.id) || isNoInbound(o),
+  };
+  const checkSel = document.getElementById('filterCheck');
+  const checkFilter = checkSel?.value || '';
+  if (checkSel) {
+    // อัปเดตจำนวนในแต่ละตัวเลือก (นับจากรายการหลังกรอง search/supplier/ประเภท)
+    Array.from(checkSel.options).forEach(opt => {
+      const base = opt.dataset.label || opt.textContent;
+      const test = checkTests[opt.value];
+      opt.textContent = test ? `${base} (${filtered.filter(test).length.toLocaleString()})` : base;
+    });
+    checkSel.classList.toggle('active', !!checkFilter);
+  }
+  if (checkFilter && checkTests[checkFilter]) filtered = filtered.filter(checkTests[checkFilter]);
+
+  currentFiltered = filtered;  // เก็บไว้ให้ Export ใช้ (export เฉพาะที่กรองอยู่)
+
+  // อัปเดตตัวนับผลลัพธ์
+  const countEl = document.getElementById('filterCount');
+  if (countEl) {
+    const activeRolls = filtered.filter(o => !o.voided).length;
+    const activeKg = Math.round(filtered.filter(o => !o.voided).reduce((s, o) => s + (Number(o.weight_kg) || 0), 0));
+    const totalActive = allOutflows.filter(o => !o.voided).length;
+    const hasFilter = search || supFilter || typeFilter || checkFilter;
+    countEl.textContent = hasFilter
+      ? `🔎 แสดง ${activeRolls.toLocaleString()} ม้วน · ${activeKg.toLocaleString()} kg (กรองจากทั้งหมด ${totalActive.toLocaleString()} ม้วน)`
+      : `รวม ${activeRolls.toLocaleString()} ม้วน · ${activeKg.toLocaleString()} kg`;
+  }
+  
+  const list = document.getElementById('outflowList');
+  
+  if (filtered.length === 0) {
+    list.innerHTML = (checkFilter && checkFilter !== 'voided')
+      ? '<div class="empty-state"><div class="icon">✅</div><div>ไม่พบรายการที่ต้องตรวจสอบในช่วงเวลานี้</div></div>'
+      : '<div class="empty-state"><div class="icon">📭</div><div>ไม่พบรายการ</div></div>';
+    return;
+  }
+  
+  // ====== Group: วันที่ → เครื่อง ======
+  const byDate = {};
+  filtered.forEach(o => {
+    const date = o.outflow_date || 'unknown';
+    if (!byDate[date]) byDate[date] = {};
+    const m = o.machine_id || 'unknown';
+    if (!byDate[date][m]) byDate[date][m] = [];
+    byDate[date][m].push(o);
+  });
+  
+  const sortedDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
 
   // วันนี้ (อิงรูปแบบเดียวกับทั้งแอป) — staff กด Undo ได้เฉพาะรายการของวันนี้
   const todayStr = new Date().toISOString().split('T')[0];
@@ -2356,6 +2401,8 @@ document.getElementById('filterType').addEventListener('change', () => {
   renderList();
 });
 
+document.getElementById('filterCheck').addEventListener('change', renderList);
+
 document.getElementById('filterPeriod').addEventListener('change', () => {
   const isCustom = document.getElementById('filterPeriod').value === 'custom';
   document.getElementById('customRange').style.display = isCustom ? 'flex' : 'none';
@@ -2383,6 +2430,7 @@ document.getElementById('btnClearFilters').addEventListener('click', () => {
   document.getElementById('searchInput').value = '';
   document.getElementById('filterSupplier').value = '';
   document.getElementById('filterType').value = '';
+  document.getElementById('filterCheck').value = '';
   populateFilterDropdowns();   // คืนตัวเลือกเต็มทั้งสองช่อง
   renderList();
 });
