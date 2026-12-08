@@ -1244,8 +1244,8 @@ tr.just-saved-row > td { animation: justSavedRow 2.6s ease-out; }
       <div class="upload-zone" id="upload-zone">
         <div class="upload-icon">📁</div>
         <div class="upload-title">ลากไฟล์มาวาง หรือคลิกเลือก</div>
-        <div class="upload-hint">รองรับ: .txt, .csv, .xlsx, .xls, .pdf (ได้หลายไฟล์พร้อมกัน — ระบบจะ match ให้)</div>
-        <input type="file" id="file-input" multiple accept=".txt,.csv,.xlsx,.xls,.pdf" hidden>
+        <div class="upload-hint">รองรับ: .zip (SCG), .txt, .csv, .xlsx, .xls, .pdf (ได้หลายไฟล์พร้อมกัน — ระบบจะ match ให้)</div>
+        <input type="file" id="file-input" multiple accept=".zip,.txt,.csv,.xlsx,.xls,.pdf" hidden>
       </div>
 
       <div id="parsed-invoices"></div>
@@ -1254,7 +1254,7 @@ tr.just-saved-row > td { animation: justSavedRow 2.6s ease-out; }
     <div class="help-panel">
       <div class="help-title">💡 วิธีใช้</div>
       <ul>
-        <li><strong>SCG:</strong> Upload ไฟล์ .txt (ชื่อ 0535xxxxxx.txt) — พร้อมไฟล์ COA .xlsx ถ้ามี</li>
+        <li><strong>SCG:</strong> Upload ไฟล์ <strong>.zip</strong> ที่ดาวน์โหลดจากระบบ SCG ได้เลย (ระบบแตกไฟล์และจับคู่ .txt + COA .xlsx ของแต่ละ invoice ให้เอง) — หรือ Upload ไฟล์ .txt (ชื่อ 0535xxxxxx.txt) พร้อมไฟล์ COA .xlsx แบบเดิมก็ได้</li>
         <li><strong>MPK:</strong> Upload ไฟล์ Packing List .csv</li>
         <li><strong>UTP:</strong> Upload ไฟล์ .xlsx/.xls (ASPT-xxxx, UTP, หรือชื่อวันที่ เช่น 16_6_69.xls)</li>
         <li><strong>Muda:</strong> Upload ไฟล์ .xls (Asia_Tube_PL_xxxx.xls) <strong>+ COA .pdf</strong> — ระบบ match invoice กันเอง 🤖</li>
@@ -3103,12 +3103,68 @@ function setupUpload() {
     handleFiles(e.dataTransfer.files);
   });
   
-  input.addEventListener('change', e => handleFiles(e.target.files));
+  input.addEventListener('change', async e => {
+    const picked = Array.from(e.target.files || []);
+    input.value = '';            // เลือกไฟล์ชื่อเดิมซ้ำได้ (เช่น อัปโหลด ZIP เดิมอีกรอบหลังลบการ์ด)
+    await handleFiles(picked);
+  });
+}
+
+// ============================================================
+// ZIP: แตกไฟล์ .zip (เช่นที่ดาวน์โหลดจากระบบ SCG) ออกเป็นไฟล์ย่อย
+// แล้วส่งเข้า flow เดิมเหมือนผู้ใช้เลือกไฟล์ย่อยเองทีละไฟล์
+// คืน { files: File[], skipped: [{zip, name, reason}], errors: [{zip, error}] }
+// ============================================================
+const ZIP_INNER_EXT = /\.(txt|csv|xlsx|xls|pdf)$/i;
+
+async function expandZipFiles(files) {
+  const out = [], skipped = [], errors = [];
+  for (const file of files) {
+    if (!/\.zip$/i.test(file.name)) { out.push(file); continue; }
+    if (typeof JSZip === 'undefined') {
+      errors.push({ zip: file.name, error: 'ตัวแตกไฟล์ ZIP ยังโหลดไม่เสร็จ — รีเฟรชหน้าแล้วลองใหม่' });
+      continue;
+    }
+    try {
+      const zip = await JSZip.loadAsync(await readAsArrayBuffer(file));
+      const entries = Object.values(zip.files).filter(en => !en.dir);
+      let used = 0;
+      for (const en of entries) {
+        const base = en.name.split('/').pop();
+        // ข้ามไฟล์ระบบ (macOS/Windows) และไฟล์ซ่อน
+        if (!base || base.startsWith('.') || en.name.startsWith('__MACOSX/') || /^thumbs\.db$/i.test(base)) continue;
+        // SCG ใส่ COA มาทั้ง .xlsx และ .pdf (เนื้อหาเดียวกัน) — ระบบอ่านจาก .xlsx จึงไม่ใช้ .pdf
+        if (/^\d{10}\.pdf$/i.test(base)) { skipped.push({ zip: file.name, name: base, reason: 'COA ฉบับ PDF (ใช้ .xlsx แทน)' }); continue; }
+        if (!ZIP_INNER_EXT.test(base)) { skipped.push({ zip: file.name, name: base, reason: 'ไม่ใช่ชนิดไฟล์ที่รองรับ' }); continue; }
+        const blob = await en.async('blob');
+        const inner = new File([blob], base, { lastModified: en.date ? en.date.getTime() : Date.now() });
+        inner._fromZip = file.name;
+        out.push(inner);
+        used++;
+      }
+      if (!used) errors.push({ zip: file.name, error: 'ไม่พบไฟล์ที่ระบบรองรับใน ZIP นี้' });
+    } catch (e) {
+      console.error(e);
+      errors.push({ zip: file.name, error: 'เปิดไฟล์ ZIP ไม่ได้ (ไฟล์เสีย หรือมีรหัสผ่าน): ' + (e.message || e) });
+    }
+  }
+  return { files: out, skipped, errors };
 }
 
 async function handleFiles(fileList) {
-  const files = Array.from(fileList);
-  if (!files.length) return;
+  const picked = Array.from(fileList);
+  if (!picked.length) return;
+
+  // แตก .zip ก่อน → ได้รายการไฟล์ย่อยที่เข้า flow เดิมได้เลย
+  const hasZip = picked.some(f => /\.zip$/i.test(f.name));
+  if (hasZip) showLoading('กำลังแตกไฟล์ ZIP...');
+  const expanded = await expandZipFiles(picked);
+  const files = expanded.files;
+  for (const er of expanded.errors) {
+    addInvoiceCard({ filename: er.zip, supplier: 'ZIP', error: er.error, status: 'err' });
+  }
+  if (!files.length) { hideLoading(); return; }
+  const cardsBefore = state.parsedInvoices.length;
   
   showLoading(`กำลังแกะไฟล์ ${files.length} ไฟล์...`);
   
@@ -3135,6 +3191,11 @@ async function handleFiles(fileList) {
       const result = await parseFile(file, supplier);
       
       if (!result) {
+        if (file._fromZip) {
+          // ไฟล์ใน ZIP ที่ระบบไม่รู้จัก → รวมไปแจ้งทีเดียวท้ายสุด ไม่ขึ้นการ์ดแดงทีละไฟล์
+          expanded.skipped.push({ zip: file._fromZip, name: file.name, reason: 'ไม่รู้จัก format' });
+          continue;
+        }
         addInvoiceCard({
           filename: file.name,
           supplier: 'Unknown',
@@ -3327,6 +3388,24 @@ async function handleFiles(fileList) {
   }
   
   hideLoading();
+
+  // สรุปผลการแตก ZIP
+  if (hasZip) {
+    const nInv = state.parsedInvoices.length - cardsBefore;
+    const unknown = expanded.skipped.filter(s => s.reason === 'ไม่รู้จัก format' || s.reason === 'ไม่ใช่ชนิดไฟล์ที่รองรับ');
+    if (unknown.length) {
+      addInvoiceCard({
+        filename: [...new Set(unknown.map(s => s.zip))].join(', '),
+        supplier: 'ZIP',
+        warning: `ข้ามไฟล์ใน ZIP ที่ระบบไม่ใช้ ${unknown.length} ไฟล์: ${unknown.map(s => s.name).join(', ')}`,
+        status: 'warn',
+      });
+    }
+    const nPdf = expanded.skipped.length - unknown.length;
+    if (nInv > 0) {
+      showToast(`📦 แตก ZIP แล้ว: ได้ ${nInv} invoice${nPdf ? ` (ข้าม COA ฉบับ PDF ${nPdf} ไฟล์ — ใช้ .xlsx แทน)` : ''} — ตรวจแล้วกดบันทึกทีละใบ`, 'success');
+    }
+  }
 }
 
 // Normalize invoice number — ตัด prefix "SSI ", "SSI", whitespace, leading zeros
