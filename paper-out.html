@@ -330,6 +330,69 @@ body {
 .list-controls .btn-clear:hover { background: #4b5563; }
 .filter-count { font-size: 12px; color: var(--text-dim); margin: -4px 0 10px 2px; min-height: 16px; }
 
+.list-controls select#filterSide.active { border-color: var(--info); background: var(--info-light); color: #1e3a8a; font-weight: 700; }
+
+/* ===== Trend tab ===== */
+.trend-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.trend-title { font-size: 16px; font-weight: 700; color: var(--text); }
+.trend-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.trend-controls { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: flex-end; }
+.trend-controls .tc { display: flex; flex-direction: column; gap: 3px; }
+.trend-controls label { font-size: 11px; font-weight: 600; color: var(--text-dim); }
+.trend-controls select {
+  padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 7px;
+  font-size: 13px; background: white; font-family: inherit; min-width: 120px;
+}
+.trend-controls select.on { border-color: var(--info); background: var(--info-light); font-weight: 700; }
+.trend-controls button {
+  padding: 8px 14px; background: white; color: var(--text); border: 1px solid var(--border-strong);
+  border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.trend-controls button:hover { background: var(--bg); }
+.trend-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+@media (max-width: 600px) { .trend-kpis { grid-template-columns: repeat(2, 1fr); } }
+.trend-chart-wrap { position: relative; height: 360px; }
+.trend-legend {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+  margin: 6px 0 10px; font-size: 13px; color: var(--text-dim); min-height: 20px;
+}
+.trend-legend .tl-head { font-weight: 600; color: var(--text); }
+.trend-legend .tl-item {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer;
+  padding: 3px 8px; margin: -3px -8px; border-radius: 8px; border: 1px solid transparent;
+  transition: opacity 0.15s, background 0.15s;
+}
+.trend-legend .tl-item:hover { background: var(--bg); }
+.trend-legend .tl-item.tl-dim { opacity: 0.4; }
+.trend-legend .tl-item.tl-on { background: var(--info-light); border-color: #bfdbfe; }
+.trend-legend .tl-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.trend-legend .tl-name { color: var(--text); font-weight: 600; }
+.trend-legend .tl-pct { font-variant-numeric: tabular-nums; }
+.trend-legend .tl-hint { font-size: 12px; color: var(--text-muted); }
+.trend-legend .tl-clear {
+  font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: white; color: var(--text);
+}
+.seg-toggle { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; background: white; }
+.seg-toggle button {
+  padding: 7px 14px; border: none; background: transparent; font-size: 13px; font-weight: 600;
+  color: var(--text-dim); cursor: pointer; font-family: inherit;
+}
+.seg-toggle button + button { border-left: 1px solid var(--border-strong); }
+.seg-toggle button.active { background: var(--primary); color: white; }
+.trend-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.trend-table th {
+  text-align: left; font-size: 12px; font-weight: 700; color: var(--text-dim);
+  padding: 8px 10px; border-bottom: 2px solid var(--border); white-space: nowrap;
+}
+.trend-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.trend-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trend-table tr.total td { font-weight: 700; background: var(--bg); border-top: 2px solid var(--border); }
+.trend-table .tt-type { font-family: var(--mono); font-weight: 700; }
+.trend-table .tt-bar { display: inline-block; height: 8px; border-radius: 4px; background: #e2685f; vertical-align: middle; margin-right: 8px; min-width: 2px; }
+.trend-table-wrap { overflow-x: auto; }
+
 /* Group view */
 .group-day {
   background: var(--panel);
@@ -679,6 +742,7 @@ body {
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
@@ -701,6 +765,7 @@ body {
   <div class="tabs">
     <button class="tab active" data-tab="form">✂️ ตัดออก</button>
     <button class="tab" data-tab="list">📋 รายการ <span id="tabBadge"></span></button>
+    <button class="tab" data-tab="trend">📈 Trend</button>
     <button class="tab" data-tab="iso-form">📄 แบบฟอร์มตัดออก</button>
   </div>
 
@@ -865,6 +930,13 @@ body {
       <select id="filterType" title="กรองตามประเภทกระดาษ">
         <option value="">ทุกประเภท</option>
       </select>
+      <select id="filterSide" title="กรองตามฝั่งที่ตัดกระดาษ">
+        <option value="" data-label="ทุกฝั่งที่ตัด">ทุกฝั่งที่ตัด</option>
+        <option value="winder" data-label="🌀 เครื่องพัน">🌀 เครื่องพัน</option>
+        <option value="sheeter" data-label="📐 เครื่องฉาก">📐 เครื่องฉาก</option>
+        <option value="laminate" data-label="🟫 ลามิเนท">🟫 ลามิเนท</option>
+        <option value="other" data-label="❓ ไม่ระบุฝั่ง (ข้อมูลเก่า)">❓ ไม่ระบุฝั่ง (ข้อมูลเก่า)</option>
+      </select>
       <select id="filterCheck" title="กรองรายการที่ต้องตรวจสอบ">
         <option value="" data-label="ทุกรายการ">ทุกรายการ</option>
         <option value="problem" data-label="⚠️ ต้องตรวจสอบ (ทั้งหมด)">⚠️ ต้องตรวจสอบ (ทั้งหมด)</option>
@@ -898,6 +970,91 @@ body {
         <div class="icon">⏳</div>
         <div>กำลังโหลด...</div>
       </div>
+    </div>
+  </div>
+
+  <!-- ============ TREND ============ -->
+  <div id="section-trend" class="section">
+    <div class="card">
+      <div class="trend-controls">
+        <div class="tc"><label>ช่วงเวลา</label>
+          <select id="tr-months">
+            <option value="3">3 เดือน</option>
+            <option value="6">6 เดือน</option>
+            <option value="12" selected>12 เดือน</option>
+            <option value="24">24 เดือน</option>
+          </select></div>
+        <div class="tc"><label>หน่วย</label>
+          <select id="tr-unit">
+            <option value="kg">น้ำหนัก (kg)</option>
+            <option value="rolls">จำนวนม้วน</option>
+          </select></div>
+        <div class="tc"><label>ฝั่งที่ตัด</label>
+          <select id="tr-side">
+            <option value="">ทุกฝั่ง</option>
+            <option value="winder">🌀 เครื่องพัน</option>
+            <option value="sheeter">📐 เครื่องฉาก</option>
+            <option value="laminate">🟫 ลามิเนท</option>
+            <option value="other">❓ ไม่ระบุฝั่ง (ข้อมูลเก่า)</option>
+          </select></div>
+        <div class="tc"><label>Supplier</label>
+          <select id="tr-supplier"><option value="">ทุก Supplier</option></select></div>
+        <div class="tc"><label>ประเภทกระดาษ</label>
+          <select id="tr-type"><option value="">ทุกประเภท</option></select></div>
+        <div class="tc"><label>แสดงสัดส่วน (กราฟแท่ง)</label>
+          <select id="tr-breakdown">
+            <option value="none">ไม่แสดง</option>
+            <option value="side">ตามฝั่งที่ตัด</option>
+            <option value="machine">ตามเครื่อง</option>
+            <option value="supplier">ตาม Supplier</option>
+            <option value="type">ตามประเภทกระดาษ</option>
+          </select></div>
+        <div class="tc"><label>&nbsp;</label><button id="tr-clear" title="ล้างตัวกรอง">✕ ล้าง</button></div>
+        <div class="tc"><label>&nbsp;</label><button id="tr-refresh" title="โหลดข้อมูลใหม่">🔄 Refresh</button></div>
+      </div>
+    </div>
+
+    <div class="trend-kpis">
+      <div class="stat"><div class="stat-value" id="trKpiRolls">–</div><div class="stat-label">รวม (ม้วน)</div></div>
+      <div class="stat"><div class="stat-value" id="trKpiKg">–</div><div class="stat-label">รวม (kg)</div></div>
+      <div class="stat"><div class="stat-value" id="trKpiAvg">–</div><div class="stat-label" id="trKpiAvgLabel">เฉลี่ย/เดือน</div></div>
+      <div class="stat"><div class="stat-value" id="trKpiTypes">–</div><div class="stat-label">ประเภทกระดาษที่ตัด</div></div>
+    </div>
+
+    <div class="card">
+      <div class="trend-head">
+        <div>
+          <div class="trend-title" id="trBarTitle">📊 ยอดตัดออกรายเดือน</div>
+          <div class="trend-sub" id="trBarSub"></div>
+        </div>
+      </div>
+      <div class="trend-legend" id="trBarLegend"></div>
+      <div class="trend-chart-wrap"><canvas id="trBarChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="trend-head">
+        <div>
+          <div class="trend-title" id="trLineTitle">📈 แนวโน้มแยกตามฝั่งที่ตัด</div>
+          <div class="trend-sub" id="trLineSub"></div>
+        </div>
+        <div class="seg-toggle" id="trLineMode">
+          <button data-mode="split" class="active">แยกตามฝั่ง</button>
+          <button data-mode="total">รวมทุกฝั่ง</button>
+          <button data-mode="type">แยกตามประเภทกระดาษ</button>
+        </div>
+      </div>
+      <div class="trend-chart-wrap"><canvas id="trLineChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="trend-head">
+        <div>
+          <div class="trend-title" id="trTableTitle">📄 กระดาษที่ตัด — แยกตามประเภท</div>
+          <div class="trend-sub" id="trTableSub"></div>
+        </div>
+      </div>
+      <div class="trend-table-wrap" id="trTable"></div>
     </div>
   </div>
 
@@ -1217,6 +1374,23 @@ function isSuspectWrongLot(o) {
     && (daysAgo(o.outflow_date) ?? 0) > PRESTOCK_CHECK_DAYS;
 }
 
+// ฝั่งที่ตัดกระดาษ จาก machine_id
+//   winder_1..6 / winder → 'winder' · sheeter_1..6 / sheeter → 'sheeter' · laminate_* → 'laminate'
+//   slitter_1..6 (ข้อมูลเก่า ไม่ได้ระบุฝั่ง) และอื่นๆ → 'other'
+const SIDE_LABELS = {
+  winder:   '🌀 เครื่องพัน',
+  sheeter:  '📐 เครื่องฉาก',
+  laminate: '🟫 ลามิเนท',
+  other:    '❓ ไม่ระบุฝั่ง (ข้อมูลเก่า)'
+};
+function sideOf(machineId) {
+  const m = String(machineId || '');
+  if (m === 'winder' || m.startsWith('winder_')) return 'winder';
+  if (m === 'sheeter' || m.startsWith('sheeter_')) return 'sheeter';
+  if (m.startsWith('laminate')) return 'laminate';
+  return 'other';
+}
+
 // แถวที่ยังไม่มีข้อมูลรับเข้า (pre-stock ที่รอลงใบรับเข้า หรือผูกกับใบรับเข้าไม่ได้)
 function isNoInbound(o) {
   return !o.voided && (!o.paper_invoice_id || o.outflow_reason === 'pre_stock');
@@ -1285,6 +1459,7 @@ document.querySelectorAll('.tab').forEach(btn => {
     document.getElementById('section-' + btn.dataset.tab).classList.add('active');
     if (btn.dataset.tab === 'list') loadOutflows();
     if (btn.dataset.tab === 'iso-form') setupIsoForm();
+    if (btn.dataset.tab === 'trend') loadTrend();
   });
 });
 
@@ -2044,6 +2219,22 @@ function renderList() {
   if (supFilter)  filtered = filtered.filter(o => (o.supplier_name || '') === supFilter);
   if (typeFilter) filtered = filtered.filter(o => (o.paper_type || '') === typeFilter);
 
+  // ====== ตัวกรอง "ฝั่งที่ตัดกระดาษ" ======
+  const sideSel = document.getElementById('filterSide');
+  const sideFilter = sideSel?.value || '';
+  if (sideSel) {
+    // จำนวนม้วน (ไม่นับ VOIDED) ของแต่ละฝั่ง ตามตัวกรอง search/supplier/ประเภท ที่เลือกอยู่
+    Array.from(sideSel.options).forEach(opt => {
+      const base = opt.dataset.label || opt.textContent;
+      if (!opt.value) { opt.textContent = base; return; }
+      const n = filtered.filter(o => !o.voided && sideOf(o.machine_id) === opt.value).length;
+      opt.textContent = `${base} (${n.toLocaleString()})`;
+      if (opt.value === 'other') opt.hidden = (n === 0 && sideFilter !== 'other');   // ซ่อนถ้าไม่มีข้อมูลเก่าในช่วงนี้
+    });
+    sideSel.classList.toggle('active', !!sideFilter);
+  }
+  if (sideFilter) filtered = filtered.filter(o => sideOf(o.machine_id) === sideFilter);
+
   // ====== ตรวจ Lot ซ้ำ — คิดจากทุกแถวที่โหลดมา (ไม่ขึ้นกับตัวกรอง) + ถามฐานข้อมูลข้ามช่วงเวลา ======
   // key = lot_normalized (ม้วนเดียวกันใช้ได้แค่ครั้งเดียว) → เจอมากกว่า 1 row = ซ้ำ
   const dupIds = new Set();
@@ -2115,7 +2306,7 @@ function renderList() {
     const activeRolls = filtered.filter(o => !o.voided).length;
     const activeKg = Math.round(filtered.filter(o => !o.voided).reduce((s, o) => s + (Number(o.weight_kg) || 0), 0));
     const totalActive = allOutflows.filter(o => !o.voided).length;
-    const hasFilter = search || supFilter || typeFilter || checkFilter;
+    const hasFilter = search || supFilter || typeFilter || sideFilter || checkFilter;
     countEl.textContent = hasFilter
       ? `🔎 แสดง ${activeRolls.toLocaleString()} ม้วน · ${activeKg.toLocaleString()} kg (กรองจากทั้งหมด ${totalActive.toLocaleString()} ม้วน)`
       : `รวม ${activeRolls.toLocaleString()} ม้วน · ${activeKg.toLocaleString()} kg`;
@@ -2402,6 +2593,7 @@ document.getElementById('filterType').addEventListener('change', () => {
 });
 
 document.getElementById('filterCheck').addEventListener('change', renderList);
+document.getElementById('filterSide').addEventListener('change', renderList);
 
 document.getElementById('filterPeriod').addEventListener('change', () => {
   const isCustom = document.getElementById('filterPeriod').value === 'custom';
@@ -2431,6 +2623,7 @@ document.getElementById('btnClearFilters').addEventListener('click', () => {
   document.getElementById('filterSupplier').value = '';
   document.getElementById('filterType').value = '';
   document.getElementById('filterCheck').value = '';
+  document.getElementById('filterSide').value = '';
   populateFilterDropdowns();   // คืนตัวเลือกเต็มทั้งสองช่อง
   renderList();
 });
@@ -2438,7 +2631,7 @@ document.getElementById('btnClearFilters').addEventListener('click', () => {
 // ====== Export CSV ======
 document.getElementById('btnExport').addEventListener('click', () => {
   const rows = [
-    ['วันที่ตัดออก', 'เวลาบันทึก', 'เครื่อง', 'Paper Lot', 'Supplier', 'ประเภท', 'หน้ากว้าง', 'น้ำหนัก', 'Pre-stock', 'สถานะ']
+    ['วันที่ตัดออก', 'เวลาบันทึก', 'ฝั่งที่ตัด', 'เครื่อง', 'Paper Lot', 'Supplier', 'ประเภท', 'หน้ากว้าง', 'น้ำหนัก', 'Pre-stock', 'สถานะ']
   ];
   // Export เฉพาะรายการที่กรองอยู่ (ตาม search/supplier/type/period ที่เลือก)
   const exportRows = currentFiltered.length ? currentFiltered : allOutflows;
@@ -2446,6 +2639,7 @@ document.getElementById('btnExport').addEventListener('click', () => {
     rows.push([
       o.outflow_date || '',
       o.created_at || '',
+      (SIDE_LABELS[sideOf(o.machine_id)] || '').replace(/^\S+\s/, ''),
       MACHINE_LABELS[o.machine_id] || o.machine_id || '',
       o.paper_lot || '',
       o.supplier_name || '',
@@ -3404,6 +3598,488 @@ async function exportIsoForm() {
     btn.textContent = orig;
   }
 }
+
+// ============================================================
+// TREND — ยอดตัดออกรายเดือน ตามตัวกรองที่สนใจ
+//   • กราฟแท่ง: ยอดรวมรายเดือน (เลือกแบ่งสัดส่วนตาม ฝั่ง/เครื่อง/Supplier/ประเภท ได้ + คลิกเพื่อ highlight)
+//   • กราฟเส้น: ไม่เลือกฝั่ง → เส้นแยกตามฝั่ง · เลือกฝั่ง → เส้นแยกรายเครื่อง (กดสลับเป็นยอดรวมได้)
+//   • ตาราง: กระดาษที่ตัดแยกตามประเภท (ตามตัวกรองเดียวกัน)
+// ============================================================
+const TR = {
+  rows: null,        // แถว outflow (ไม่รวม VOIDED) ตั้งแต่ TR.from
+  from: null,        // 'YYYY-MM-DD' วันแรกที่โหลดมาแล้ว
+  loading: false,
+  barChart: null,
+  lineChart: null,
+  hl: null,          // { mode, key } กลุ่มที่ highlight ในกราฟแท่ง
+  lineMode: 'split'  // 'split' = แยกเส้นตามฝั่ง/เครื่อง · 'total' = รวมเป็นเส้นเดียว · 'type' = รวมฝั่ง แล้วแยกเส้นตามประเภทกระดาษ
+};
+const TR_FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+// ชุดสีแยกกลุ่ม (8 สี เรียงตามลำดับคงที่) + สีเทาสำหรับ "อื่นๆ"
+const TR_PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const TR_OTHER = '#cbd5e1';
+const TR_OUT = '#e2685f';   // สีแท่งยอดตัดออก (โทนแดง เหมือนหน้า Stock)
+// สีประจำฝั่ง / ประจำเครื่อง — สีตามตัวตน ไม่เปลี่ยนตามตัวกรอง
+const TR_SIDE_COLOR = { winder: '#257de0', sheeter: '#f47230', laminate: '#00b894', other: '#94a3b8' };
+function trMachineColor(id) {
+  const m = String(id || '').match(/_(\d)$/);
+  if (/^(winder|sheeter)_\d$/.test(id) && m) return TR_PALETTE[(parseInt(m[1], 10) - 1) % TR_PALETTE.length];
+  if (id === 'laminate_sheeter1') return TR_PALETTE[0];
+  if (id === 'laminate_slipsheet1') return TR_PALETTE[1];
+  return '#94a3b8';
+}
+const trStrip = s => String(s || '').replace(/^[^\wก-๙(]+\s*/, '');           // ตัด emoji นำหน้า
+const trMachineLabel = id => trStrip(MACHINE_LABELS[id] || id || 'ไม่ระบุเครื่อง');
+const trSideLabel = k => trStrip(SIDE_LABELS[k] || k);
+function trFade(hex, t) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * t));
+  return '#' + ch.map(c => c.toString(16).padStart(2, '0')).join('');
+}
+function trYmd(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// ดึง outflow ตั้งแต่ fromDate (แบ่งหน้า 1,000 แถว) — เก็บ cache ไว้ ไม่โหลดซ้ำถ้าช่วงที่ต้องการอยู่ใน cache แล้ว
+async function trEnsureData(fromDate, force = false) {
+  if (!force && TR.rows && TR.from && TR.from <= fromDate) return;
+  const all = [];
+  const PAGE = 1000;
+  let offset = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from('paper_outflows')
+      .select('id, outflow_date, machine_id, supplier_name, paper_type, weight_kg')
+      .eq('voided', false)
+      .gte('outflow_date', fromDate)
+      .order('outflow_date', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + PAGE - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < PAGE) break;
+    offset += PAGE;
+    if (offset >= 100000) { console.warn('trend: หยุดที่ 100,000 แถว'); break; }
+  }
+  TR.rows = all;
+  TR.from = fromDate;
+}
+
+function trFillSelect(sel, values, allLabel) {
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${allLabel}</option>` +
+    values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+  sel.value = values.includes(cur) ? cur : '';
+}
+
+async function loadTrend(force = false) {
+  if (TR.loading) return;
+  if (typeof Chart === 'undefined') {
+    document.getElementById('trTable').innerHTML = '<div class="empty-state">⏳ กำลังโหลดตัววาดกราฟ... ลองกด Refresh อีกครั้ง</div>';
+    return;
+  }
+  const $id = id => document.getElementById(id);
+  const nMonths = [3, 6, 12, 24].includes(parseInt($id('tr-months').value, 10)) ? parseInt($id('tr-months').value, 10) : 12;
+  const unit = $id('tr-unit').value === 'rolls' ? 'rolls' : 'kg';
+  const uLbl = unit === 'rolls' ? 'ม้วน' : 'kg';
+
+  // รายชื่อเดือน (จบที่เดือนปัจจุบัน)
+  const now = new Date();
+  const months = [];
+  for (let i = nMonths - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+  }
+  const fromDate = months[0] + '-01';
+  const mIdx = new Map(months.map((m, i) => [m, i]));
+
+  TR.loading = true;
+  $id('trBarSub').textContent = '⏳ กำลังโหลดข้อมูล...';
+  try {
+    await trEnsureData(fromDate, force);
+  } catch (err) {
+    TR.loading = false;
+    $id('trBarSub').textContent = '❌ โหลดข้อมูลไม่ได้: ' + (err.message || err);
+    return;
+  }
+  TR.loading = false;
+
+  // แถวในช่วงเวลาที่เลือก
+  const inRange = TR.rows.filter(r => mIdx.has(String(r.outflow_date || '').slice(0, 7)));
+
+  // เติมตัวเลือก Supplier / ประเภท จากข้อมูลจริงในช่วงนี้ (cascade: ตามฝั่งและอีกช่องที่เลือก)
+  const side = $id('tr-side').value;
+  const bySide = side ? inRange.filter(r => sideOf(r.machine_id) === side) : inRange;
+  let sup = $id('tr-supplier').value, type = $id('tr-type').value;
+  if (sup && type && !bySide.some(r => (r.supplier_name || '') === sup && (r.paper_type || '') === type)) type = '';
+  const supOpts = [...new Set((type ? bySide.filter(r => (r.paper_type || '') === type) : bySide).map(r => r.supplier_name).filter(Boolean))].sort();
+  const typeOpts = [...new Set((sup ? bySide.filter(r => (r.supplier_name || '') === sup) : bySide).map(r => r.paper_type).filter(Boolean))]
+    .sort((a, b) => String(a).localeCompare(String(b)));
+  $id('tr-supplier').value = sup; $id('tr-type').value = type;
+  trFillSelect($id('tr-supplier'), supOpts, 'ทุก Supplier');
+  trFillSelect($id('tr-type'), typeOpts, 'ทุกประเภท');
+  sup = $id('tr-supplier').value; type = $id('tr-type').value;
+  ['tr-side', 'tr-supplier', 'tr-type'].forEach(id => $id(id).classList.toggle('on', !!$id(id).value));
+  $id('tr-breakdown').classList.toggle('on', $id('tr-breakdown').value !== 'none');
+
+  const rows = bySide.filter(r =>
+    (!sup || (r.supplier_name || '') === sup) && (!type || (r.paper_type || '') === type));
+  const metric = r => unit === 'rolls' ? 1 : (Number(r.weight_kg) || 0);
+  const monthOf = r => mIdx.get(String(r.outflow_date).slice(0, 7));
+  const fmtN = v => Math.round(v).toLocaleString();
+  const fmtTip = v => fmtN(v) + ' ' + uLbl;
+  const fmtCompact = v => {
+    const a = Math.abs(v);
+    if (a >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+    if (a >= 1e4) return Math.round(v / 1e3).toLocaleString() + 'K';
+    return Math.round(v).toLocaleString();
+  };
+
+  // คำบรรยายตัวกรอง
+  const fParts = [];
+  if (side) fParts.push('ฝั่ง' + trSideLabel(side));
+  if (sup) fParts.push(sup);
+  if (type) fParts.push(type);
+  const fText = fParts.length ? fParts.join(' · ') : 'ทุกฝั่ง ทุก Supplier ทุกประเภท';
+
+  // ---------- KPI ----------
+  const totRolls = rows.length;
+  const totKg = rows.reduce((s, r) => s + (Number(r.weight_kg) || 0), 0);
+  const noWeight = rows.filter(r => !(Number(r.weight_kg) > 0)).length;
+  $id('trKpiRolls').textContent = totRolls.toLocaleString();
+  $id('trKpiKg').textContent = fmtN(totKg);
+  $id('trKpiAvg').textContent = fmtN((unit === 'rolls' ? totRolls : totKg) / nMonths);
+  $id('trKpiAvgLabel').textContent = `เฉลี่ย/เดือน (${uLbl})`;
+  $id('trKpiTypes').textContent = new Set(rows.map(r => r.paper_type).filter(Boolean)).size;
+
+  // ---------- กราฟแท่ง ----------
+  const totals = new Array(nMonths).fill(0);
+  rows.forEach(r => { totals[monthOf(r)] += metric(r); });
+
+  const breakdown = $id('tr-breakdown').value;
+  const stacked = breakdown !== 'none';
+  let barDatasets, cats = [];
+  if (!stacked) {
+    barDatasets = [{ label: `ตัดออก (${uLbl})`, data: totals.map(v => Math.round(v)), backgroundColor: TR_OUT, borderRadius: 4, maxBarThickness: 72 }];
+  } else {
+    const keyOf = breakdown === 'side' ? (r => sideOf(r.machine_id))
+                : breakdown === 'machine' ? (r => r.machine_id || 'unknown')
+                : breakdown === 'supplier' ? (r => r.supplier_name || '(ไม่ระบุ)')
+                : (r => r.paper_type || '(ไม่ระบุ)');
+    const labelOf = breakdown === 'side' ? trSideLabel : breakdown === 'machine' ? trMachineLabel : (k => k);
+    const agg = new Map();
+    rows.forEach(r => {
+      const k = keyOf(r);
+      if (!agg.has(k)) agg.set(k, { data: new Array(nMonths).fill(0), total: 0 });
+      const a = agg.get(k), v = metric(r);
+      a.data[monthOf(r)] += v; a.total += v;
+    });
+    const ranked = [...agg.entries()].sort((x, y) => y[1].total - x[1].total);
+    const MAXC = breakdown === 'side' ? 4 : 7;
+    const top = ranked.slice(0, MAXC), rest = ranked.slice(MAXC);
+    cats = top.map(([k, a], i) => ({
+      key: k, label: labelOf(k), data: a.data, total: a.total,
+      color: breakdown === 'side' ? (TR_SIDE_COLOR[k] || TR_OTHER) : TR_PALETTE[i % TR_PALETTE.length]
+    }));
+    if (rest.length) {
+      const o = { key: '__OTHER__', label: `อื่นๆ (${rest.length} รายการ)`, data: new Array(nMonths).fill(0), total: 0, color: TR_OTHER };
+      rest.forEach(([, a]) => { a.data.forEach((v, i) => { o.data[i] += v; }); o.total += a.total; });
+      cats.push(o);
+    }
+    barDatasets = cats.map(c => ({
+      label: c.label, _key: c.key, _base: c.color, stack: 'out',
+      data: c.data.map(v => Math.round(v)), backgroundColor: c.color,
+      borderColor: '#ffffff', borderWidth: { top: 2 }, borderSkipped: false, maxBarThickness: 84
+    }));
+  }
+
+  const dimText = hex => {      // สีตัวอักษรบนช่องสี: ขาวบนสีเข้ม ดำบนสีอ่อน
+    const n = parseInt(hex.slice(1), 16);
+    const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255));
+    return lum < 150 ? '#ffffff' : '#0f172a';
+  };
+  const barLabels = {
+    id: 'trBarLabels',
+    afterDatasetsDraw(chart) {
+      const c2 = chart.ctx;
+      c2.save();
+      c2.textAlign = 'center';
+      const tops = new Map();
+      chart.data.datasets.forEach((ds, di) => {
+        const meta = chart.getDatasetMeta(di);
+        if (meta.hidden) return;
+        meta.data.forEach((bar, i) => {
+          const cur = tops.get(i);
+          if (!cur || bar.y < cur.y) tops.set(i, { x: bar.x, y: bar.y, w: bar.width });
+          if (!stacked || ds._dim) return;
+          const v = ds.data[i], t = totals[i];
+          if (!v || !t) return;
+          const h = Math.abs(bar.base - bar.y);
+          const fs = bar.width >= 56 ? 13 : bar.width >= 40 ? 12 : 11;
+          if (h < fs + (ds._hl ? 2 : 6) || bar.width < 30) return;
+          c2.font = `${ds._hl ? 700 : 600} ${fs}px ${TR_FONT}`;
+          c2.textBaseline = 'middle';
+          c2.fillStyle = dimText(ds._base);
+          c2.fillText(Math.round(v / t * 100) + '%', bar.x, (bar.base + bar.y) / 2 + 1);
+        });
+      });
+      c2.textBaseline = 'bottom';
+      tops.forEach((pos, i) => {
+        if (!totals[i] || pos.w < 26) return;
+        c2.font = `600 ${pos.w >= 44 ? 12 : 11}px ${TR_FONT}`;
+        c2.fillStyle = '#b3403a';
+        c2.fillText(fmtCompact(totals[i]), pos.x, pos.y - 4);
+      });
+      c2.restore();
+    }
+  };
+
+  const bdName = { side: 'ฝั่งที่ตัด', machine: 'เครื่อง', supplier: 'Supplier', type: 'ประเภทกระดาษ' }[breakdown];
+  $id('trBarTitle').textContent = `📊 ยอดตัดออกรายเดือน (${nMonths} เดือนย้อนหลัง)` + (stacked ? ` — สัดส่วนตาม${bdName}` : '');
+  $id('trBarSub').textContent = fText + (unit === 'kg' && noWeight > 0 ? ` · มี ${noWeight.toLocaleString()} ม้วนที่ยังไม่มีน้ำหนัก (pre-stock) นับเป็น 0 kg` : '');
+
+  const legendEl = $id('trBarLegend');
+  const grand = totals.reduce((a, b) => a + b, 0);
+  legendEl.innerHTML = !stacked ? '' :
+    `<span class="tl-head">สัดส่วนรวม ${nMonths} เดือน:</span>` +
+    cats.map((c, i) => `<span class="tl-item" data-i="${i}" title="คลิกเพื่อ highlight · ${fmtTip(c.total)}">
+        <span class="tl-sw" style="background:${c.color}"></span>
+        <span class="tl-name">${escapeHtml(c.label)}</span>
+        <span class="tl-pct">${grand > 0 ? (c.total / grand * 100).toFixed(1) : '0.0'}%</span>
+      </span>`).join('') + `<span class="tl-hint" id="trHLHint"></span>`;
+
+  if (TR.barChart) TR.barChart.destroy();
+  TR.barChart = new Chart($id('trBarChart'), {
+    type: 'bar',
+    data: { labels: months, datasets: barDatasets },
+    plugins: [barLabels],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 18 } },
+      onClick: (evt, els, chart) => {
+        if (!stacked) return;
+        setBarHL(els.length ? chart.data.datasets[els[0].datasetIndex]._key : null);
+      },
+      onHover: (evt, els) => {
+        if (evt.native && evt.native.target) evt.native.target.style.cursor = (stacked && els.length) ? 'pointer' : 'default';
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          titleFont: { family: TR_FONT, size: 13 }, bodyFont: { family: TR_FONT, size: 13 }, footerFont: { family: TR_FONT, size: 13 }, padding: 10,
+          callbacks: stacked ? {
+            label: c => {
+              const t = totals[c.dataIndex];
+              return `${c.dataset.label}: ${fmtTip(c.raw)} (${t > 0 ? (c.raw / t * 100).toFixed(1) : '0.0'}%)`;
+            },
+            footer: items => items.length ? `รวมเดือนนี้: ${fmtTip(totals[items[0].dataIndex])}` : ''
+          } : { label: c => `ตัดออก: ${fmtTip(c.raw)}` }
+        }
+      },
+      scales: {
+        x: { stacked, grid: { display: false }, ticks: { font: { family: TR_FONT, size: 13 }, color: '#334155' } },
+        y: { stacked, beginAtZero: true, grace: '6%', ticks: { callback: v => v.toLocaleString(), font: { family: TR_FONT, size: 12 }, color: '#64748b' }, grid: { color: '#eef2f6' }, border: { display: false },
+             title: { display: true, text: uLbl, font: { family: TR_FONT, size: 12 }, color: '#64748b' } }
+      }
+    }
+  });
+
+  function applyBarHL() {
+    if (TR.hl && (!stacked || TR.hl.mode !== breakdown || !cats.some(c => c.key === TR.hl.key))) TR.hl = null;
+    const hk = TR.hl ? TR.hl.key : null;
+    TR.barChart.data.datasets.forEach(ds => {
+      if (!ds._base) return;
+      ds._hl = hk !== null && ds._key === hk;
+      ds._dim = hk !== null && ds._key !== hk;
+      ds.backgroundColor = ds._dim ? trFade(ds._base, 0.82) : ds._base;
+    });
+    TR.barChart.update();
+    if (stacked) {
+      legendEl.querySelectorAll('.tl-item').forEach(el => {
+        const c = cats[+el.dataset.i];
+        el.classList.toggle('tl-dim', hk !== null && c.key !== hk);
+        el.classList.toggle('tl-on', hk !== null && c.key === hk);
+      });
+      const hint = legendEl.querySelector('#trHLHint');
+      if (hint) hint.innerHTML = hk !== null
+        ? '<button type="button" class="tl-clear">✕ ยกเลิก highlight</button>'
+        : '💡 คลิกที่ช่องสีในกราฟ หรือชื่อกลุ่ม เพื่อ highlight';
+    }
+  }
+  function setBarHL(key) {
+    TR.hl = (key === null || (TR.hl && TR.hl.key === key)) ? null : { mode: breakdown, key };
+    applyBarHL();
+  }
+  legendEl.onclick = e => {
+    if (!stacked) return;
+    if (e.target.closest('.tl-clear')) { setBarHL(null); return; }
+    const item = e.target.closest('.tl-item');
+    if (item && cats[+item.dataset.i]) setBarHL(cats[+item.dataset.i].key);
+  };
+  applyBarHL();
+
+  // ---------- กราฟเส้น ----------
+  // เลือกฝั่งแล้ว → แยกรายเครื่องของฝั่งนั้น · ยังไม่เลือกฝั่ง → แยกตามฝั่ง · กดสลับเป็นยอดรวมได้
+  const byMachine = !!side;
+  const gKey = byMachine ? (r => r.machine_id || 'unknown') : (r => sideOf(r.machine_id));
+  const gLabel = byMachine ? trMachineLabel : trSideLabel;
+  const gColor = byMachine ? trMachineColor : (k => TR_SIDE_COLOR[k] || '#94a3b8');
+  const gAgg = new Map();
+  rows.forEach(r => {
+    const k = gKey(r);
+    if (!gAgg.has(k)) gAgg.set(k, new Array(nMonths).fill(0));
+    gAgg.get(k)[monthOf(r)] += metric(r);
+  });
+  const machineOrder = ['winder_1','winder_2','winder_3','winder_4','winder_5','winder_6',
+    'sheeter_1','sheeter_2','sheeter_3','sheeter_4','sheeter_5','sheeter_6',
+    'laminate_sheeter1','laminate_slipsheet1','winder','sheeter',
+    'slitter_1','slitter_2','slitter_3','slitter_4','slitter_5','slitter_6','unknown'];
+  const sideOrder = ['winder', 'sheeter', 'laminate', 'other'];
+  const ord = byMachine ? machineOrder : sideOrder;
+  const gKeys = [...gAgg.keys()].sort((a, b) => {
+    const ai = ord.indexOf(a), bi = ord.indexOf(b);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+  });
+
+  const modeWrap = $id('trLineMode');
+  const [btnSplit, btnTotal, btnType] = modeWrap.querySelectorAll('button');
+  btnSplit.textContent = byMachine ? 'แยกรายเครื่อง' : 'แยกตามฝั่ง';
+  btnTotal.textContent = byMachine ? `รวมทั้งฝั่ง${trSideLabel(side)}` : 'รวมทุกฝั่ง';
+  btnSplit.classList.toggle('active', TR.lineMode === 'split');
+  btnTotal.classList.toggle('active', TR.lineMode === 'total');
+  btnType.classList.toggle('active', TR.lineMode === 'type');
+
+  const isTotal = TR.lineMode === 'total';
+  const isType = TR.lineMode === 'type';
+  const scope = byMachine ? `ฝั่ง${trSideLabel(side)}` : 'ทุกฝั่ง';
+  $id('trLineTitle').textContent = isType
+    ? `📈 แนวโน้มแยกตามประเภทกระดาษ — รวม${scope}`
+    : isTotal
+    ? `📈 แนวโน้มยอดรวม — ${scope}`
+    : (byMachine ? `📈 แนวโน้มแยกรายเครื่อง — ${scope}` : '📈 แนวโน้มแยกตามฝั่งที่ตัด');
+  $id('trLineSub').textContent = fText + ` · หน่วย ${uLbl}` + (byMachine ? '' : ' · เลือก "ฝั่งที่ตัด" ด้านบนเพื่อดูแยกรายเครื่อง');
+
+  const mkLine = (label, data, color, strong) => ({
+    label, data: data.map(v => Math.round(v)), borderColor: color, backgroundColor: color,
+    borderWidth: strong ? 3 : 2, tension: 0.25, pointRadius: 4, pointHoverRadius: 6,
+    pointBackgroundColor: '#ffffff', pointBorderColor: color, pointBorderWidth: 2,
+    fill: strong ? { target: 'origin', above: trFade(color, 0.88) } : false
+  });
+  let lineDatasets;
+  if (isType) {
+    // รวมทั้งฝั่ง (หรือทุกฝั่ง) แล้วแยกเส้นตามประเภทกระดาษ — 7 อันดับแรก ที่เหลือรวมเป็น "อื่นๆ"
+    const pAgg = new Map();
+    rows.forEach(r => {
+      const k = r.paper_type || '(ไม่ระบุ)';
+      if (!pAgg.has(k)) pAgg.set(k, { data: new Array(nMonths).fill(0), total: 0 });
+      const a = pAgg.get(k), v = metric(r);
+      a.data[monthOf(r)] += v; a.total += v;
+    });
+    const pRank = [...pAgg.entries()].sort((x, y) => y[1].total - x[1].total);
+    lineDatasets = pRank.slice(0, 7).map(([k, a], i) => mkLine(k, a.data, TR_PALETTE[i], false));
+    const pRest = pRank.slice(7);
+    if (pRest.length) {
+      const o = new Array(nMonths).fill(0);
+      pRest.forEach(([, a]) => a.data.forEach((v, i) => { o[i] += v; }));
+      lineDatasets.push(mkLine(`อื่นๆ (${pRest.length} ประเภท)`, o, '#94a3b8', false));
+    }
+  } else if (isTotal) {
+    lineDatasets = [mkLine(`รวม${scope} (${uLbl})`, totals, byMachine ? (TR_SIDE_COLOR[side] || TR_OUT) : TR_OUT, true)];
+  } else {
+    lineDatasets = gKeys.map(k => mkLine(gLabel(k), gAgg.get(k), gColor(k), false));
+  }
+
+  if (TR.lineChart) TR.lineChart.destroy();
+  TR.lineChart = new Chart($id('trLineChart'), {
+    type: 'line',
+    data: { labels: months, datasets: lineDatasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'line', font: { family: TR_FONT, size: 13 }, color: '#334155' } },
+        tooltip: {
+          titleFont: { family: TR_FONT, size: 13 }, bodyFont: { family: TR_FONT, size: 13 }, footerFont: { family: TR_FONT, size: 13 }, padding: 10,
+          itemSort: (a, b) => b.raw - a.raw,
+          callbacks: {
+            label: c => `${c.dataset.label}: ${fmtTip(c.raw)}`,
+            footer: items => (!isTotal && items.length > 1) ? `รวม: ${fmtTip(totals[items[0].dataIndex])}` : ''
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: TR_FONT, size: 13 }, color: '#334155' } },
+        y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString(), font: { family: TR_FONT, size: 12 }, color: '#64748b' }, grid: { color: '#eef2f6' }, border: { display: false },
+             title: { display: true, text: uLbl, font: { family: TR_FONT, size: 12 }, color: '#64748b' } }
+      }
+    }
+  });
+
+  // ---------- ตาราง: กระดาษที่ตัด แยกตามประเภท ----------
+  const tAgg = new Map();
+  rows.forEach(r => {
+    const k = r.paper_type || '(ไม่ระบุ — pre-stock)';
+    if (!tAgg.has(k)) tAgg.set(k, { rolls: 0, kg: 0, sups: new Set(), last: '' });
+    const a = tAgg.get(k);
+    a.rolls++; a.kg += Number(r.weight_kg) || 0;
+    if (r.supplier_name) a.sups.add(r.supplier_name);
+    if ((r.outflow_date || '') > a.last) a.last = r.outflow_date;
+  });
+  const tVal = a => unit === 'rolls' ? a.rolls : a.kg;
+  const tRows = [...tAgg.entries()].sort((x, y) => tVal(y[1]) - tVal(x[1]));
+  const tTot = unit === 'rolls' ? totRolls : totKg;
+  const tMax = tRows.length ? tVal(tRows[0][1]) : 0;
+  $id('trTableTitle').textContent = `📄 กระดาษที่ตัด — แยกตามประเภท (${nMonths} เดือน)`;
+  $id('trTableSub').textContent = fText + ` · ${tRows.length} ประเภท · เรียงตาม${unit === 'rolls' ? 'จำนวนม้วน' : 'น้ำหนัก'}`;
+  $id('trTable').innerHTML = !tRows.length
+    ? '<div class="empty-state"><div class="icon">📭</div><div>ไม่มีรายการตัดออกตามตัวกรองนี้</div></div>'
+    : `<table class="trend-table">
+        <thead><tr>
+          <th>ประเภทกระดาษ</th><th>Supplier</th>
+          <th class="num">ม้วน</th><th class="num">น้ำหนัก (kg)</th>
+          <th class="num">เฉลี่ย/เดือน (${uLbl})</th><th>สัดส่วน (${uLbl})</th><th>ตัดล่าสุด</th>
+        </tr></thead>
+        <tbody>
+          ${tRows.map(([k, a]) => {
+            const pct = tTot > 0 ? tVal(a) / tTot * 100 : 0;
+            const w = tMax > 0 ? Math.max(2, Math.round(tVal(a) / tMax * 120)) : 2;
+            return `<tr>
+              <td class="tt-type">${escapeHtml(k)}</td>
+              <td>${escapeHtml([...a.sups].sort().join(', ') || '-')}</td>
+              <td class="num">${a.rolls.toLocaleString()}</td>
+              <td class="num">${fmtN(a.kg)}</td>
+              <td class="num">${fmtN(tVal(a) / nMonths)}</td>
+              <td><span class="tt-bar" style="width:${w}px"></span>${pct.toFixed(1)}%</td>
+              <td>${fmtDate(a.last)}</td>
+            </tr>`;
+          }).join('')}
+          <tr class="total">
+            <td>รวม</td><td></td>
+            <td class="num">${totRolls.toLocaleString()}</td><td class="num">${fmtN(totKg)}</td>
+            <td class="num">${fmtN(tTot / nMonths)}</td><td>100%</td><td></td>
+          </tr>
+        </tbody>
+      </table>`;
+}
+
+// ตัวควบคุมของแท็บ Trend
+// เปลี่ยนฝั่ง → กราฟเส้นกลับไปเริ่มที่ "แยกรายเครื่อง" ก่อนเสมอ (ต้องลงทะเบียนก่อนตัว loadTrend ด้านล่าง)
+document.getElementById('tr-side').addEventListener('change', () => { TR.lineMode = 'split'; });
+['tr-months', 'tr-unit', 'tr-side', 'tr-supplier', 'tr-type', 'tr-breakdown'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => loadTrend());
+});
+document.getElementById('tr-refresh').addEventListener('click', () => loadTrend(true));
+document.getElementById('tr-clear').addEventListener('click', () => {
+  ['tr-side', 'tr-supplier', 'tr-type'].forEach(id => { document.getElementById(id).value = ''; });
+  loadTrend();
+});
+document.getElementById('trLineMode').addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]');
+  if (!b) return;
+  TR.lineMode = b.dataset.mode;
+  loadTrend();
+});
 
 // ====== Init ======
 loadTabBadge();
