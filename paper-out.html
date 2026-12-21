@@ -392,6 +392,32 @@ body {
 .trend-table .tt-type { font-family: var(--mono); font-weight: 700; }
 .trend-table .tt-bar { display: inline-block; height: 8px; border-radius: 4px; background: #e2685f; vertical-align: middle; margin-right: 8px; min-width: 2px; }
 .trend-table-wrap { overflow-x: auto; }
+/* --- Trend: มุมมองรายวันต่อเครื่อง --- */
+.trd-nav { display: inline-flex; align-items: center; gap: 4px; }
+.trd-nav .trd-month { min-width: 92px; text-align: center; font-weight: 700; font-size: 14px; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: white; }
+.trd-nav button:disabled { opacity: 0.35; cursor: not-allowed; }
+.trd-scroll { overflow-x: auto; }
+.trd-grid { min-width: 1020px; display: flex; flex-direction: column; gap: 3px; }
+.trd-row { display: grid; grid-template-columns: 132px repeat(var(--trd-days, 31), minmax(0, 1fr)); gap: 3px; align-items: center; }
+.trd-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trd-head { font-size: 12px; font-weight: 600; color: var(--text-dim); }
+.trd-day { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.trd-day.sun { color: #b91c1c; }
+.trd-day.today { color: var(--text); text-decoration: underline; }
+.trd-cell { height: 34px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; border: 1px solid transparent; cursor: default; }
+.trd-cell.l0 { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+.trd-cell.l1 { background: #dbeafe; color: #1e3a8a; }
+.trd-cell.l2 { background: #93c5fd; color: #172554; }
+.trd-cell.l3 { background: #2563eb; color: #ffffff; }
+.trd-cell.l4 { background: #1e3a8a; color: #ffffff; }
+.trd-cell.fut { background: white; border: 1px dashed #cbd5e1; }
+.trd-bars { height: 128px; align-items: end; margin-top: 10px; }
+.trd-bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; height: 128px; }
+.trd-bar span { font-size: 11px; color: #374151; font-variant-numeric: tabular-nums; }
+.trd-bar i { display: block; width: 100%; background: #475569; border-radius: 3px 3px 0 0; }
+.trd-legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); flex-wrap: wrap; }
+.trd-legend b { display: inline-block; width: 22px; height: 16px; border-radius: 3px; border: 1px solid transparent; }
+.trd-note { font-size: 12px; color: var(--text-dim); margin-top: 10px; }
 
 /* Group view */
 .group-day {
@@ -977,7 +1003,18 @@ body {
   <div id="section-trend" class="section">
     <div class="card">
       <div class="trend-controls">
-        <div class="tc"><label>ช่วงเวลา</label>
+        <div class="tc"><label>มุมมอง</label>
+          <div class="seg-toggle" id="trView">
+            <button data-view="monthly" class="active">รายเดือน</button>
+            <button data-view="daily">รายวันต่อเครื่อง</button>
+          </div></div>
+        <div class="tc" id="tc-day-month" style="display:none"><label>เดือน</label>
+          <div class="trd-nav">
+            <button id="trd-prev" title="เดือนก่อนหน้า">◀</button>
+            <span class="trd-month" id="trd-month">–</span>
+            <button id="trd-next" title="เดือนถัดไป">▶</button>
+          </div></div>
+        <div class="tc" id="tc-months"><label>ช่วงเวลา</label>
           <select id="tr-months">
             <option value="3">3 เดือน</option>
             <option value="6">6 เดือน</option>
@@ -1001,7 +1038,7 @@ body {
           <select id="tr-supplier"><option value="">ทุก Supplier</option></select></div>
         <div class="tc"><label>ประเภทกระดาษ</label>
           <select id="tr-type"><option value="">ทุกประเภท</option></select></div>
-        <div class="tc"><label>แสดงสัดส่วน (กราฟแท่ง)</label>
+        <div class="tc" id="tc-breakdown"><label>แสดงสัดส่วน (กราฟแท่ง)</label>
           <select id="tr-breakdown">
             <option value="none">ไม่แสดง</option>
             <option value="side">ตามฝั่งที่ตัด</option>
@@ -1014,6 +1051,36 @@ body {
       </div>
     </div>
 
+    <div id="trDaily" style="display:none">
+      <div class="trend-kpis">
+        <div class="stat"><div class="stat-value" id="trdKpiTotal">–</div><div class="stat-label" id="trdKpiTotalLabel">รวมเดือนนี้</div></div>
+        <div class="stat"><div class="stat-value" id="trdKpiAvg">–</div><div class="stat-label" id="trdKpiAvgLabel">เฉลี่ยต่อวันที่มีการตัด</div></div>
+        <div class="stat"><div class="stat-value" id="trdKpiMax">–</div><div class="stat-label" id="trdKpiMaxLabel">วันที่ตัดมากสุด</div></div>
+        <div class="stat"><div class="stat-value" id="trdKpiMin">–</div><div class="stat-label" id="trdKpiMinLabel">วันที่ตัดน้อยสุด</div></div>
+      </div>
+      <div class="card">
+        <div class="trend-head">
+          <div>
+            <div class="trend-title" id="trdTitle">🗓️ ยอดตัดต่อเครื่องต่อวัน</div>
+            <div class="trend-sub" id="trdSub"></div>
+          </div>
+          <div class="trd-legend" id="trdLegend"></div>
+        </div>
+        <div class="trd-scroll" id="trdGrid"></div>
+        <div class="trd-note" id="trdNote"></div>
+      </div>
+      <div class="card">
+        <div class="trend-head">
+          <div>
+            <div class="trend-title">📄 สรุปต่อเครื่อง</div>
+            <div class="trend-sub" id="trdTableSub"></div>
+          </div>
+        </div>
+        <div class="trend-table-wrap" id="trdTable"></div>
+      </div>
+    </div>
+
+    <div id="trMonthly">
     <div class="trend-kpis">
       <div class="stat"><div class="stat-value" id="trKpiRolls">–</div><div class="stat-label">รวม (ม้วน)</div></div>
       <div class="stat"><div class="stat-value" id="trKpiKg">–</div><div class="stat-label">รวม (kg)</div></div>
@@ -1056,6 +1123,7 @@ body {
       </div>
       <div class="trend-table-wrap" id="trTable"></div>
     </div>
+    </div><!-- /trMonthly -->
   </div>
 
   <!-- ============ ISO FORM (FM-SL-02) ============ -->
@@ -3612,6 +3680,8 @@ const TR = {
   barChart: null,
   lineChart: null,
   hl: null,          // { mode, key } กลุ่มที่ highlight ในกราฟแท่ง
+  view: 'monthly',   // 'monthly' = กราฟรายเดือน (เดิม) · 'daily' = ตารางรายวันต่อเครื่อง
+  dayMonth: null,    // 'YYYY-MM' เดือนที่ดูในมุมมองรายวัน (null = เดือนปัจจุบัน)
   lineMode: 'split'  // 'split' = แยกเส้นตามฝั่ง/เครื่อง · 'total' = รวมเป็นเส้นเดียว · 'type' = รวมฝั่ง แล้วแยกเส้นตามประเภทกระดาษ
 };
 const TR_FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -3673,7 +3743,212 @@ function trFillSelect(sel, values, allLabel) {
   sel.value = values.includes(cur) ? cur : '';
 }
 
+const TR_TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const TR_MACHINE_ORDER = id => {
+  const side = { winder: 0, sheeter: 1, laminate: 2, other: 3 }[sideOf(id)];
+  const n = (String(id).match(/(\d+)$/) || [0, 99])[1];
+  return side * 1000 + parseInt(n, 10);
+};
+
+// มุมมอง "รายวันต่อเครื่อง": ตารางสี เครื่อง × วันที่ ของเดือนที่เลือก + ยอดรวมต่อวัน + สรุปต่อเครื่อง
+async function loadTrendDaily(force = false) {
+  if (TR.loading) return;
+  const $id = id => document.getElementById(id);
+  const unit = $id('tr-unit').value === 'rolls' ? 'rolls' : 'kg';
+  const uLbl = unit === 'rolls' ? 'ม้วน' : 'kg';
+  const now = new Date();
+  const curYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  if (!TR.dayMonth || TR.dayMonth > curYm) TR.dayMonth = curYm;
+  const ym = TR.dayMonth;
+  const [yy, mm] = ym.split('-').map(Number);
+  const nDays = new Date(yy, mm, 0).getDate();
+  const todayDay = ym === curYm ? now.getDate() : 99;
+  const mLabel = TR_TH_MONTHS[mm - 1] + ' ' + yy;
+  $id('trd-month').textContent = mLabel;
+  $id('trd-next').disabled = ym >= curYm;
+
+  TR.loading = true;
+  $id('trdSub').textContent = '⏳ กำลังโหลดข้อมูล...';
+  try {
+    await trEnsureData(ym + '-01', force);
+  } catch (err) {
+    TR.loading = false;
+    $id('trdSub').textContent = '❌ โหลดข้อมูลไม่ได้: ' + (err.message || err);
+    return;
+  }
+  TR.loading = false;
+
+  const inMonth = TR.rows.filter(r => String(r.outflow_date || '').slice(0, 7) === ym);
+  const side = $id('tr-side').value;
+  const bySide = side ? inMonth.filter(r => sideOf(r.machine_id) === side) : inMonth;
+  let sup = $id('tr-supplier').value, type = $id('tr-type').value;
+  if (sup && type && !bySide.some(r => (r.supplier_name || '') === sup && (r.paper_type || '') === type)) type = '';
+  const supOpts = [...new Set((type ? bySide.filter(r => (r.paper_type || '') === type) : bySide).map(r => r.supplier_name).filter(Boolean))].sort();
+  const typeOpts = [...new Set((sup ? bySide.filter(r => (r.supplier_name || '') === sup) : bySide).map(r => r.paper_type).filter(Boolean))]
+    .sort((a, b) => String(a).localeCompare(String(b)));
+  $id('tr-supplier').value = sup; $id('tr-type').value = type;
+  trFillSelect($id('tr-supplier'), supOpts, 'ทุก Supplier');
+  trFillSelect($id('tr-type'), typeOpts, 'ทุกประเภท');
+  sup = $id('tr-supplier').value; type = $id('tr-type').value;
+  ['tr-side', 'tr-supplier', 'tr-type'].forEach(id => $id(id).classList.toggle('on', !!$id(id).value));
+
+  const rows = bySide.filter(r =>
+    (!sup || (r.supplier_name || '') === sup) && (!type || (r.paper_type || '') === type));
+  const fmtN = v => Math.round(v).toLocaleString();
+  const fmtCell = v => unit === 'rolls' ? String(Math.round(v)) : (v < 50 ? '<0.1' : (v / 1000).toFixed(1));
+  const dayLbl = d => d + ' ' + TR_TH_MONTHS[mm - 1];
+
+  // รวมต่อ เครื่อง × วัน
+  const cell = new Map();   // machine -> Array(nDays) of { kg, rolls, types: Map }
+  const ensure = m => {
+    if (!cell.has(m)) cell.set(m, Array.from({ length: nDays }, () => ({ kg: 0, rolls: 0, types: new Map() })));
+    return cell.get(m);
+  };
+  // เลือกฝั่งเครื่องพัน/เครื่องฉาก → แสดงครบ 6 เครื่องเสมอ แม้เครื่องนั้นไม่มีการตัดเลยในเดือนนี้
+  if (side === 'winder' || side === 'sheeter') for (let i = 1; i <= 6; i++) ensure(side + '_' + i);
+  rows.forEach(r => {
+    const d = parseInt(String(r.outflow_date).slice(8, 10), 10);
+    if (!(d >= 1 && d <= nDays)) return;
+    const c = ensure(r.machine_id || 'unknown')[d - 1];
+    c.kg += Number(r.weight_kg) || 0;
+    c.rolls += 1;
+    const t = r.paper_type || '(ไม่ระบุ)';
+    c.types.set(t, (c.types.get(t) || 0) + 1);
+  });
+  const val = c => unit === 'rolls' ? c.rolls : c.kg;
+  const machines = [...cell.keys()].sort((a, b) => TR_MACHINE_ORDER(a) - TR_MACHINE_ORDER(b) || String(a).localeCompare(String(b)));
+  const dayTot = Array.from({ length: nDays }, (_, i) => machines.reduce((s, m) => s + val(cell.get(m)[i]), 0));
+  const dayRolls = Array.from({ length: nDays }, (_, i) => machines.reduce((s, m) => s + cell.get(m)[i].rolls, 0));
+  const maxCell = Math.max(0, ...machines.flatMap(m => cell.get(m).map(val)));
+  const maxDay = Math.max(0, ...dayTot);
+  const level = v => v <= 0 ? 0 : Math.min(4, Math.max(1, Math.ceil(v / maxCell * 4)));
+
+  const fParts = [];
+  if (side) fParts.push('ฝั่ง' + trSideLabel(side));
+  if (sup) fParts.push(sup);
+  if (type) fParts.push(type);
+  const fText = fParts.length ? fParts.join(' · ') : 'ทุกฝั่ง ทุก Supplier ทุกประเภท';
+
+  // ---------- KPI ----------
+  const total = dayTot.reduce((a, b) => a + b, 0);
+  const workIdx = dayTot.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0);
+  $id('trdKpiTotal').textContent = fmtN(total);
+  $id('trdKpiTotalLabel').textContent = `รวม ${mLabel} (${uLbl})`;
+  $id('trdKpiAvg').textContent = workIdx.length ? fmtN(total / workIdx.length) : '–';
+  $id('trdKpiAvgLabel').textContent = `เฉลี่ยต่อวันที่มีการตัด (${uLbl}) · ${workIdx.length} วัน`;
+  if (workIdx.length) {
+    const iMax = workIdx.reduce((a, i) => dayTot[i] > dayTot[a] ? i : a, workIdx[0]);
+    const iMin = workIdx.reduce((a, i) => dayTot[i] < dayTot[a] ? i : a, workIdx[0]);
+    $id('trdKpiMax').textContent = fmtN(dayTot[iMax]);
+    $id('trdKpiMaxLabel').textContent = `วันที่ตัดมากสุด (${uLbl}) · ${dayLbl(iMax + 1)}`;
+    $id('trdKpiMin').textContent = fmtN(dayTot[iMin]);
+    $id('trdKpiMinLabel').textContent = `วันที่ตัดน้อยสุด (${uLbl}) · ${dayLbl(iMin + 1)}`;
+  } else {
+    $id('trdKpiMax').textContent = '–'; $id('trdKpiMaxLabel').textContent = 'วันที่ตัดมากสุด';
+    $id('trdKpiMin').textContent = '–'; $id('trdKpiMinLabel').textContent = 'วันที่ตัดน้อยสุด';
+  }
+
+  // ---------- ตารางสี ----------
+  $id('trdTitle').textContent = `🗓️ ${unit === 'rolls' ? 'จำนวนม้วน' : 'น้ำหนัก'}ที่ตัดต่อเครื่องต่อวัน — ${mLabel}`;
+  $id('trdSub').textContent = fText + ' · ' + (unit === 'rolls'
+    ? 'ตัวเลขในช่องเป็นจำนวนม้วน'
+    : 'ตัวเลขในช่องเป็นตัน (1.0 = 1,000 kg)') + ' · ชี้ที่ช่องเพื่อดูรายละเอียด';
+  if (!machines.length || maxCell <= 0) {
+    $id('trdLegend').innerHTML = '';
+    $id('trdGrid').innerHTML = `<div class="empty-state">ไม่มีข้อมูลตัดออกใน ${escapeHtml(mLabel)} ตามตัวกรองนี้</div>`;
+    $id('trdNote').textContent = '';
+    $id('trdTable').innerHTML = '';
+    $id('trdTableSub').textContent = '';
+    return;
+  }
+  const edge = i => fmtCell(maxCell * i / 4);
+  $id('trdLegend').innerHTML =
+    `<span>ไม่มีการตัด</span><b class="trd-cell l0" style="height:16px"></b>` +
+    [1, 2, 3, 4].map(i => `<span>${unit === 'rolls'
+      ? (() => { const lo = Math.floor(maxCell * (i - 1) / 4) + 1, hi = Math.floor(maxCell * i / 4); return hi < lo ? '' : lo === hi ? lo : lo + '–' + hi; })()
+      : (i === 1 ? '≤ ' + edge(1) : i === 4 ? '> ' + edge(3) : edge(i - 1) + '–' + edge(i))}</span><b class="trd-cell l${i}" style="height:16px"></b>`).join('') +
+    `<span>${unit === 'rolls' ? 'ม้วน' : 'ตัน'}</span>`;
+
+  const dow = d => new Date(yy, mm - 1, d).getDay();
+  let html = `<div class="trd-grid" style="--trd-days:${nDays}"><div class="trd-row"><div class="trd-head">เครื่อง \\ วันที่</div>` +
+    Array.from({ length: nDays }, (_, i) => `<div class="trd-day${dow(i + 1) === 0 ? ' sun' : ''}${i + 1 === todayDay ? ' today' : ''}">${i + 1}</div>`).join('') + '</div>';
+  machines.forEach(m => {
+    const name = trMachineLabel(m);
+    html += `<div class="trd-row"><div class="trd-name" title="${escapeHtml(name)}">${escapeHtml(name)}</div>` +
+      cell.get(m).map((c, i) => {
+        const d = i + 1;
+        if (d > todayDay) return `<div class="trd-cell fut" title="${escapeHtml(dayLbl(d))} · ยังไม่ถึง"></div>`;
+        const v = val(c);
+        if (v <= 0 && c.rolls === 0) return `<div class="trd-cell l0" title="${escapeHtml(name + ' · ' + dayLbl(d) + ' · ไม่มีการตัด')}">–</div>`;
+        const types = [...c.types.entries()].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${n} ม้วน`).join(', ');
+        const tip = `${name} · ${dayLbl(d)} ${yy}\n${fmtN(c.kg)} kg · ${c.rolls} ม้วน\n${types}`;
+        return `<div class="trd-cell l${level(v)}" title="${escapeHtml(tip)}">${fmtCell(v)}</div>`;
+      }).join('') + '</div>';
+  });
+  html += `<div class="trd-row trd-bars"><div class="trd-head" style="align-self:center">รวมทุกเครื่อง<br>(${unit === 'rolls' ? 'ม้วน' : 'ตัน'}/วัน)</div>` +
+    dayTot.map((v, i) => v > 0
+      ? `<div class="trd-bar" title="${escapeHtml(dayLbl(i + 1) + ' · รวม ' + fmtN(v) + ' ' + uLbl + ' · ' + dayRolls[i] + ' ม้วน')}"><span>${fmtCell(v)}</span><i style="height:${Math.max(2, Math.round(v / maxDay * 96))}px"></i></div>`
+      : '<div class="trd-bar"></div>').join('') + '</div></div>';
+  $id('trdGrid').innerHTML = html;
+  const noWeight = rows.filter(r => !(Number(r.weight_kg) > 0)).length;
+  $id('trdNote').textContent = 'ตัวเลขวันที่สีแดงคือวันอาทิตย์ · ช่อง – คือวันนั้นเครื่องนี้ไม่มีรายการตัดออก' +
+    (todayDay < nDays ? ` · หลังวันที่ ${todayDay} ยังไม่มีข้อมูล` : '') +
+    (unit === 'kg' && noWeight ? ` · มี ${noWeight.toLocaleString()} ม้วนที่ไม่มีน้ำหนัก (นับเป็น 0 kg)` : '');
+
+  // ---------- สรุปต่อเครื่อง ----------
+  $id('trdTableSub').textContent = `${mLabel} · ${fText}`;
+  let sRolls = 0, sKg = 0;
+  const body = machines.map(m => {
+    const cs = cell.get(m);
+    const cut = cs.filter(c => c.rolls > 0);
+    const rolls = cs.reduce((s, c) => s + c.rolls, 0), kg = cs.reduce((s, c) => s + c.kg, 0);
+    const tot = unit === 'rolls' ? rolls : kg;
+    const mx = Math.max(0, ...cs.map(val));
+    const idle = workIdx.filter(i => cs[i].rolls === 0).length;
+    sRolls += rolls; sKg += kg;
+    return `<tr>
+      <td class="tt-type">${escapeHtml(trMachineLabel(m))}</td>
+      <td class="num">${cut.length}</td>
+      <td class="num">${rolls.toLocaleString()}</td>
+      <td class="num">${fmtN(kg)}</td>
+      <td class="num">${cut.length ? fmtN(tot / cut.length) : '–'}</td>
+      <td class="num">${cut.length ? fmtN(mx) : '–'}</td>
+      <td class="num">${idle}</td>
+    </tr>`;
+  }).join('');
+  $id('trdTable').innerHTML = `
+    <table class="trend-table">
+      <thead><tr>
+        <th>เครื่อง</th><th class="num">วันที่มีการตัด</th><th class="num">ม้วน</th><th class="num">น้ำหนัก (kg)</th>
+        <th class="num">เฉลี่ย/วัน (${uLbl})</th><th class="num">สูงสุด/วัน (${uLbl})</th><th class="num">วันที่ไม่ได้ตัด*</th>
+      </tr></thead>
+      <tbody>${body}
+        <tr class="total"><td>รวม</td><td class="num">${workIdx.length}</td><td class="num">${sRolls.toLocaleString()}</td><td class="num">${fmtN(sKg)}</td>
+          <td class="num">${workIdx.length ? fmtN(total / workIdx.length) : '–'}</td><td class="num">${fmtN(maxDay)}</td><td></td></tr>
+      </tbody>
+    </table>
+    <div class="trd-note">* วันที่ไม่ได้ตัด = วันที่มีเครื่องอื่นในตารางนี้ตัด แต่เครื่องนี้ไม่มีรายการ (วันที่ไม่มีเครื่องใดตัดเลย เช่น วันหยุด ไม่ถูกนับ) · เฉลี่ย/วัน คิดจากวันที่เครื่องนั้นมีการตัดเท่านั้น</div>`;
+}
+
+function trApplyView() {
+  const daily = TR.view === 'daily';
+  document.getElementById('trDaily').style.display = daily ? '' : 'none';
+  document.getElementById('trMonthly').style.display = daily ? 'none' : '';
+  document.getElementById('tc-day-month').style.display = daily ? '' : 'none';
+  document.getElementById('tc-months').style.display = daily ? 'none' : '';
+  document.getElementById('tc-breakdown').style.display = daily ? 'none' : '';
+  document.querySelectorAll('#trView button').forEach(b => b.classList.toggle('active', b.dataset.view === TR.view));
+}
+function trShiftDayMonth(delta) {
+  const now = new Date();
+  const [y, m] = (TR.dayMonth || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'))).split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  TR.dayMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  loadTrend();
+}
+
 async function loadTrend(force = false) {
+  if (TR.view === 'daily') return loadTrendDaily(force);
   if (TR.loading) return;
   if (typeof Chart === 'undefined') {
     document.getElementById('trTable').innerHTML = '<div class="empty-state">⏳ กำลังโหลดตัววาดกราฟ... ลองกด Refresh อีกครั้ง</div>';
@@ -4074,6 +4349,15 @@ document.getElementById('tr-clear').addEventListener('click', () => {
   ['tr-side', 'tr-supplier', 'tr-type'].forEach(id => { document.getElementById(id).value = ''; });
   loadTrend();
 });
+document.getElementById('trView').addEventListener('click', e => {
+  const b = e.target.closest('button[data-view]');
+  if (!b || b.dataset.view === TR.view) return;
+  TR.view = b.dataset.view;
+  trApplyView();
+  loadTrend();
+});
+document.getElementById('trd-prev').addEventListener('click', () => trShiftDayMonth(-1));
+document.getElementById('trd-next').addEventListener('click', () => trShiftDayMonth(1));
 document.getElementById('trLineMode').addEventListener('click', e => {
   const b = e.target.closest('button[data-mode]');
   if (!b) return;
