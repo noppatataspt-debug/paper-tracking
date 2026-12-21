@@ -3161,7 +3161,10 @@ const PR_LEGACY_FROM = '2000-01-01';       // ชุด "กฎเดิม" ท
 function prFmtDate(iso) {
   if (!iso) return '';
   const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  // แสดงเป็น ค.ศ. ให้ตรงกับแท็บรายการ (เช่น "1 ม.ค. 2027") — ชื่อเดือนเขียนเองเพื่อไม่ขึ้นกับการตั้งค่าเครื่อง
+  const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  if (!y || !m || !d) return String(iso);
+  return `${d} ${TH_MONTHS[m - 1]} ${y}`;
 }
 function prFmtPrice(v) {
   const n = Number(v);
