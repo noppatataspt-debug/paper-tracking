@@ -741,6 +741,41 @@ tr:hover td { background: var(--panel-2); }
   white-space: nowrap;
 }
 .proj-FREE-MKT { background: #fce7f3; color: #831843; }
+
+/* ===== ตั้งค่าราคาโครงการ SCG ===== */
+.pr-intro { font-size: 13px; color: var(--text-dim); line-height: 1.7; margin-bottom: 14px; }
+.pr-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.pr-type-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; background: var(--panel, #fff); }
+.pr-type-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.pr-type-name { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+.pr-set { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-top: 8px; }
+.pr-set.current { border-color: #86efac; background: #f0fdf4; }
+.pr-set.future  { border-color: #7dd3fc; background: #f0f9ff; }
+.pr-set.past    { background: var(--panel-2, #f8fafc); }
+.pr-set-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pr-set-period { font-size: 13px; font-weight: 600; }
+.pr-set-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-right: 6px; }
+.pr-set-tag.current { background: #16a34a; color: #fff; }
+.pr-set-tag.future  { background: #0284c7; color: #fff; }
+.pr-set-tag.past    { background: #e2e8f0; color: #475569; }
+.pr-rules { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pr-rule { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.pr-rule .pr-cond { font-family: var(--mono); font-weight: 700; }
+.pr-rule .pr-note { color: var(--text-dim); font-size: 11px; }
+.pr-set-actions button, .pr-link-btn {
+  background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px;
+  font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; color: var(--text);
+}
+.pr-set-actions button:hover, .pr-link-btn:hover { background: var(--panel-2, #f1f5f9); }
+.pr-set-actions .danger { color: var(--danger); }
+.pr-history { margin-top: 10px; }
+.pr-history > summary { cursor: pointer; font-size: 13px; color: var(--text-dim); font-weight: 600; }
+.pr-row { display: grid; grid-template-columns: 1.3fr 1.2fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.pr-row input, .pr-row select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; }
+.pr-row .pr-del { background: none; border: 1px solid var(--border); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; color: var(--danger); font-weight: 700; }
+.pr-row-head { font-size: 11px; font-weight: 700; color: var(--text-dim); margin-bottom: 4px; }
+.pr-preview { margin-top: 10px; padding: 10px 12px; background: #f0f9ff; border-radius: 8px; font-size: 13px; line-height: 1.7; }
+.pr-warn { margin-top: 10px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; font-size: 13px; color: #92400e; display: none; }
 .proj-VKPC { background: #d1fae5; color: #065f46; }
 .proj-SKIC { background: #ddd6fe; color: #5b21b6; }
 .proj-Normal { background: #dbeafe; color: #1e40af; }
@@ -1214,6 +1249,9 @@ tr.just-saved-row > td { animation: justSavedRow 2.6s ease-out; }
       <span class="tab-icon">📋</span> รายการ
       <span class="tab-badge" id="list-count">—</span>
     </button>
+    <button class="tab manager-only" data-tab="prices" title="ตั้งค่าราคาที่ใช้แยกโครงการของกระดาษ SCG (เฉพาะผู้จัดการ)">
+      <span class="tab-icon">⚙️</span> ราคาโครงการ SCG
+    </button>
     <button class="tab" data-tab="iso-form">
       <span class="tab-icon">📄</span> แบบฟอร์มรับเข้า
     </button>
@@ -1479,6 +1517,22 @@ tr.just-saved-row > td { animation: justSavedRow 2.6s ease-out; }
   <!-- ============================================
        TAB 4: ISO FORM (FM-SL-02)
        ============================================ -->
+  <section class="tab-content" id="tab-prices">
+    <div class="panel">
+      <h2 style="margin-bottom: 8px;">⚙️ ราคาโครงการ SCG</h2>
+      <div class="pr-intro">
+        ระบบจัดโครงการ (SKIC / FREE MKT ฯลฯ) ให้ม้วน SCG อัตโนมัติจาก <b>ราคา/kg</b> ที่ใส่ และ <b>วันที่ตามบิล</b> ของม้วนนั้น<br>
+        ราคาแต่ละชุดใช้ไปเรื่อยๆ จนกว่าจะมีชุดใหม่ที่วันเริ่มใช้ใหม่กว่า — ถ้าราคาไม่เปลี่ยน ไม่ต้องทำอะไร<br>
+        ม้วนที่ราคาไม่เข้ากฎข้อใดเลย จะไม่ถูกจัดโครงการ (แสดงเป็น —)
+      </div>
+      <div class="pr-toolbar">
+        <button class="btn btn-sm" id="pr-add-type">➕ เพิ่มประเภทกระดาษ</button>
+        <button class="btn btn-sm" id="pr-refresh">🔄 Refresh</button>
+      </div>
+      <div id="pr-content"><div style="text-align:center; padding:30px; color:var(--text-dim)">กำลังโหลด...</div></div>
+    </div>
+  </section>
+
   <section class="tab-content" id="tab-iso-form">
     <div class="panel">
       <h2 style="margin-bottom: 12px;">📄 แบบฟอร์มรับเข้า (FM-SL-02)</h2>
@@ -1628,6 +1682,36 @@ tr.just-saved-row > td { animation: justSavedRow 2.6s ease-out; }
     <div class="modal-actions">
       <button class="btn-mod-cancel" onclick="window.closeSinglePrice()">ยกเลิก</button>
       <button class="btn-mod-confirm" id="btnSaveSinglePrice" style="background:#ca8a04;border-color:#ca8a04;">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: ชุดราคาโครงการ SCG ===== -->
+<div class="modal-overlay" id="modalPriceSet">
+  <div class="modal-box" style="max-width:640px;">
+    <h3 id="prModalTitle" style="margin-bottom:12px;">เปลี่ยนราคาโครงการ</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+      <div>
+        <label>ประเภทกระดาษ</label>
+        <input type="text" id="prType" list="prTypeList" placeholder="เช่น CBS350" autocomplete="off">
+        <datalist id="prTypeList"></datalist>
+      </div>
+      <div>
+        <label>เริ่มใช้ตั้งแต่บิลวันที่</label>
+        <input type="date" id="prFrom">
+      </div>
+    </div>
+    <div class="pr-row pr-row-head"><div>โครงการ</div><div>เงื่อนไข</div><div>ราคา (บาท/kg)</div><div></div></div>
+    <div id="prRows"></div>
+    <datalist id="prProjectList"><option value="SKIC"><option value="FREE MKT"><option value="VKPC"></datalist>
+    <button type="button" class="pr-link-btn" id="prAddRow">➕ เพิ่มกฎ</button>
+    <div style="font-size:12px; color:var(--text-dim); margin-top:8px;">ใบเสนอราคาเป็นบาท/ตัน ให้หาร 1,000 เช่น 19,500 บาท/ตัน = 19.50 บาท/kg</div>
+    <div class="pr-preview" id="prPreview"></div>
+    <div class="pr-warn" id="prWarn"></div>
+    <div id="prError" style="display:none;color:var(--danger);font-size:13px;text-align:center;margin-top:8px;font-weight:600;"></div>
+    <div class="modal-actions">
+      <button class="btn-mod-cancel" onclick="window.closePriceSet()">ยกเลิก</button>
+      <button class="btn-mod-confirm" id="btnSavePriceSet" style="background:#2563eb;border-color:#2563eb;">💾 บันทึก</button>
     </div>
   </div>
 </div>
@@ -3066,6 +3150,302 @@ function setConnStatus(online) {
 }
 
 // ============================================================
+// ตั้งค่าราคาโครงการ SCG (เฉพาะผู้จัดการ)
+//   ข้อมูลอยู่ในตาราง scg_project_price_rules — อ่าน/เขียนผ่าน RPC admin_*_project_price_*
+//   1 "ชุดราคา" = กฎทั้งหมดของประเภทกระดาษหนึ่ง ที่เริ่มใช้วันเดียวกัน
+//   ชุดที่ใช้กับม้วนหนึ่ง = ชุดล่าสุดที่วันเริ่มใช้ <= วันที่บิลของม้วนนั้น
+// ============================================================
+const PR = { rules: [], editing: null };   // editing = { type, from } เมื่อแก้ชุดเดิม · null เมื่อเพิ่มชุดใหม่
+const PR_LEGACY_FROM = '2000-01-01';       // ชุด "กฎเดิม" ที่ย้ายมาจากโค้ดเก่า
+
+function prFmtDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function prFmtPrice(v) {
+  const n = Number(v);
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+}
+function prCondText(r) {
+  return (r.match_op === 'lt' ? 'ราคา < ' : 'ราคา = ') + prFmtPrice(r.price);
+}
+// จัดกลุ่ม: ประเภท → [ { from, rules[] } ] เรียงวันเริ่มใช้ ใหม่ → เก่า
+function prGroup(rules) {
+  const byType = new Map();
+  for (const r of rules) {
+    const from = String(r.effective_from).slice(0, 10);
+    if (!byType.has(r.paper_type)) byType.set(r.paper_type, new Map());
+    const sets = byType.get(r.paper_type);
+    if (!sets.has(from)) sets.set(from, []);
+    sets.get(from).push(r);
+  }
+  const out = [];
+  for (const [type, sets] of byType) {
+    const list = [...sets.entries()]
+      .map(([from, rs]) => ({ from, rules: rs.slice().sort((a, b) => (a.match_op === b.match_op ? Number(a.price) - Number(b.price) : (a.match_op === 'eq' ? -1 : 1))) }))
+      .sort((a, b) => (a.from < b.from ? 1 : -1));
+    out.push({ type, sets: list });
+  }
+  return out.sort((a, b) => a.type.localeCompare(b.type));
+}
+
+async function loadPriceRules() {
+  const box = $('#pr-content');
+  if (!box) return;
+  if (!currentAdmin || currentAdmin.role !== 'manager') {
+    box.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-dim)">หน้านี้สำหรับผู้จัดการ — กรุณา login ที่ปุ่ม 🔐 Admin ในแท็บ "รายการ"</div>';
+    return;
+  }
+  box.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-dim)">กำลังโหลด...</div>';
+  try {
+    const data = await callAdminRPC('admin_list_project_price_rules', {});
+    PR.rules = Array.isArray(data) ? data : [];
+    renderPriceRules();
+  } catch (e) {
+    console.error(e);
+    const msg = String(e && e.message || e);
+    const notInstalled = /could not find the function|does not exist|PGRST202|42883/i.test(msg + ' ' + (e && e.code || ''));
+    box.innerHTML = notInstalled
+      ? '<div style="padding:20px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:10px;">⚠️ ยังไม่ได้ติดตั้งส่วนฐานข้อมูลของหน้านี้ — ต้องรันไฟล์ <b>scg_project_price_rules.sql</b> ใน Supabase ก่อน (STEP 1 ถึง 3)</div>'
+      : `<div style="text-align:center; color:var(--danger); padding:20px">โหลดไม่ได้: ${escapeHtml(msg)}</div>`;
+  }
+}
+
+function renderPriceRules() {
+  const box = $('#pr-content');
+  const groups = prGroup(PR.rules);
+  const todayStr = localToday();
+  if (!groups.length) {
+    box.innerHTML = '<div style="text-align:center; padding:30px; color:var(--text-dim)">ยังไม่มีกฎราคา — กด "เพิ่มประเภทกระดาษ" เพื่อเริ่ม</div>';
+    return;
+  }
+  const setHtml = (g, s, idx, status) => {
+    const next = idx > 0 ? g.sets[idx - 1].from : null;   // ชุดที่ใหม่กว่าถัดไป
+    const fromTxt = s.from === PR_LEGACY_FROM ? 'ตั้งแต่เริ่มระบบ' : `ตั้งแต่บิลวันที่ ${prFmtDate(s.from)}`;
+    const toTxt = next ? ` ถึงก่อน ${prFmtDate(next)}` : (status === 'past' ? '' : ' เป็นต้นไป');
+    const tag = status === 'current' ? '<span class="pr-set-tag current">ใช้อยู่ตอนนี้</span>'
+              : status === 'future'  ? '<span class="pr-set-tag future">⏳ ยังไม่ถึงวันเริ่มใช้</span>'
+              :                        '<span class="pr-set-tag past">ช่วงก่อนหน้า</span>';
+    return `
+      <div class="pr-set ${status}">
+        <div class="pr-set-head">
+          <div class="pr-set-period">${tag}${fromTxt}${toTxt}</div>
+          <div class="pr-set-actions">
+            <button onclick="window.openPriceSet('${escapeHtml(g.type)}', '${s.from}')">✏️ แก้ไขชุดนี้</button>
+            <button class="danger" onclick="window.deletePriceSet('${escapeHtml(g.type)}', '${s.from}')">🗑️ ลบ</button>
+          </div>
+        </div>
+        <div class="pr-rules">
+          ${s.rules.map(r => `
+            <span class="pr-rule">
+              ${renderProjectBadge(r.project_code)}
+              <span class="pr-cond">${prCondText(r)}</span>
+              ${r.note ? `<span class="pr-note">${escapeHtml(r.note)}</span>` : ''}
+            </span>`).join('')}
+        </div>
+      </div>`;
+  };
+  box.innerHTML = groups.map(g => {
+    // ชุดที่ใช้อยู่ = ชุดแรก (ใหม่สุด) ที่วันเริ่มใช้ <= วันนี้
+    const curIdx = g.sets.findIndex(s => s.from <= todayStr);
+    const future = g.sets.filter((s, i) => curIdx === -1 || i < curIdx);
+    const current = curIdx !== -1 ? g.sets[curIdx] : null;
+    const past = curIdx !== -1 ? g.sets.slice(curIdx + 1) : [];
+    return `
+      <div class="pr-type-card">
+        <div class="pr-type-head">
+          <div class="pr-type-name">${escapeHtml(g.type)}</div>
+          <button class="btn btn-sm btn-primary" onclick="window.openPriceSet('${escapeHtml(g.type)}', null)">✏️ เปลี่ยนราคา (เพิ่มช่วงใหม่)</button>
+        </div>
+        ${future.map(s => setHtml(g, s, g.sets.indexOf(s), 'future')).join('')}
+        ${current ? setHtml(g, current, curIdx, 'current') : '<div class="pr-set past">ยังไม่มีชุดราคาที่ใช้กับวันนี้</div>'}
+        ${past.length ? `
+          <details class="pr-history">
+            <summary>ประวัติช่วงก่อนหน้า (${past.length} ช่วง)</summary>
+            ${past.map(s => setHtml(g, s, g.sets.indexOf(s), 'past')).join('')}
+          </details>` : ''}
+      </div>`;
+  }).join('');
+}
+
+// ---------- modal ----------
+function prRowHtml(r = {}) {
+  // data-note: เก็บหมายเหตุเดิมของกฎไว้ (ใช้เฉพาะตอนแก้ชุดเดิม)
+  return `
+    <div class="pr-row" data-note="${escapeHtml(r.note || '')}">
+      <input type="text" class="pr-proj" list="prProjectList" placeholder="เช่น SKIC" value="${escapeHtml(r.project_code || '')}" autocomplete="off">
+      <select class="pr-op">
+        <option value="eq" ${r.match_op !== 'lt' ? 'selected' : ''}>ราคาเท่ากับ</option>
+        <option value="lt" ${r.match_op === 'lt' ? 'selected' : ''}>ราคาน้อยกว่า</option>
+      </select>
+      <input type="number" class="pr-price" step="0.01" min="0" placeholder="เช่น 19.5" value="${r.price != null ? Number(r.price) : ''}">
+      <button type="button" class="pr-del" title="ลบกฎนี้">✕</button>
+    </div>`;
+}
+function prReadRows() {
+  return $$('#prRows .pr-row').map(row => ({
+    project_code: row.querySelector('.pr-proj').value.trim().replace(/\s+/g, ' '),
+    match_op: row.querySelector('.pr-op').value,
+    price: row.querySelector('.pr-price').value === '' ? null : Number(row.querySelector('.pr-price').value),
+    note: row.dataset.note || null
+  }));
+}
+function prUpdatePreview() {
+  const type = $('#prType').value.trim() || '(ประเภท)';
+  const from = $('#prFrom').value;
+  const rows = prReadRows().filter(r => r.project_code && r.price > 0);
+  const eq = rows.filter(r => r.match_op === 'eq').sort((a, b) => a.price - b.price);
+  const lt = rows.filter(r => r.match_op === 'lt').sort((a, b) => a.price - b.price);
+  const lines = [];
+  eq.forEach(r => lines.push(`• ใส่ราคา <b>${prFmtPrice(r.price)}</b> → ${renderProjectBadge(r.project_code)}`));
+  lt.forEach(r => lines.push(`• ใส่ราคา <b>ต่ำกว่า ${prFmtPrice(r.price)}</b> → ${renderProjectBadge(r.project_code)}`));
+  lines.push('• ราคาอื่นนอกจากนี้ → ไม่จัดโครงการ (—)');
+  $('#prPreview').innerHTML = `<b>${escapeHtml(type)}</b> ของ SCG ที่บิลลงวันที่ ${from ? 'ตั้งแต่ <b>' + prFmtDate(from) + '</b>' : '(ยังไม่เลือกวันที่)'}:<br>` + lines.join('<br>');
+
+  // เตือนเมื่อชุดนี้มีผลกับบิลที่ผ่านมาแล้ว
+  const warn = $('#prWarn');
+  if (from && from <= localToday()) {
+    warn.style.display = 'block';
+    warn.innerHTML = `⚠️ วันเริ่มใช้ไม่ใช่วันในอนาคต — เมื่อบันทึก ม้วน ${escapeHtml(type)} ของ SCG ที่<b>ใส่ราคาแล้ว</b>และบิลอยู่ในช่วงของชุดนี้ จะถูกจัดโครงการใหม่ตามกฎด้านบนทันที`;
+  } else {
+    warn.style.display = 'none';
+  }
+}
+
+window.openPriceSet = function(type, from) {
+  if (!currentAdmin || currentAdmin.role !== 'manager') { showToast('เฉพาะผู้จัดการ', 'error'); return; }
+  const groups = prGroup(PR.rules);
+  const g = type ? groups.find(x => x.type === type) : null;
+  PR.editing = (type && from) ? { type, from } : null;
+
+  // แถวตั้งต้น: แก้ชุดเดิม = กฎของชุดนั้น · เพิ่มช่วงใหม่ = คัดลอกจากชุดล่าสุดของประเภทนั้น · ประเภทใหม่ = SKIC ว่าง 1 แถว
+  let base = [];
+  if (g) base = (from ? g.sets.find(s => s.from === from) : g.sets[0])?.rules || [];
+  if (!base.length) base = [{ project_code: 'SKIC', match_op: 'eq', price: null }];
+  // หมายเหตุของกฎเดิมคงไว้เฉพาะตอน "แก้ชุดเดิม" — ช่วงใหม่ไม่คัดลอกหมายเหตุของช่วงเก่ามา
+  $('#prRows').innerHTML = base.map(r => prRowHtml(PR.editing ? r : Object.assign({}, r, { note: null }))).join('');
+
+  $('#prModalTitle').textContent = PR.editing
+    ? `✏️ แก้ไขชุดราคา ${type} (เริ่มใช้ ${from === PR_LEGACY_FROM ? 'ตั้งแต่เริ่มระบบ' : prFmtDate(from)})`
+    : (type ? `✏️ เปลี่ยนราคา ${type} — เพิ่มช่วงใหม่` : '➕ เพิ่มประเภทกระดาษ');
+  $('#prType').value = type || '';
+  $('#prType').disabled = !!type;
+  const used = new Set(groups.map(x => x.type));
+  $('#prTypeList').innerHTML = (state.paperTypes || [])
+    .map(pt => pt.paper_type).filter(t => t && !used.has(t))
+    .map(t => `<option value="${escapeHtml(t)}">`).join('');
+
+  if (PR.editing) {
+    $('#prFrom').value = from;
+    $('#prFrom').disabled = true;        // ย้ายวันเริ่มใช้ = ลบชุดนี้แล้วเพิ่มใหม่
+  } else {
+    // ค่าเริ่มต้น: วันที่ 1 ของเดือนถัดไป (เปลี่ยนราคาส่วนใหญ่เริ่มต้นเดือน)
+    const d = new Date(); const n = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    $('#prFrom').value = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-01';
+    $('#prFrom').disabled = false;
+  }
+  $('#prError').style.display = 'none';
+  prUpdatePreview();
+  $('#modalPriceSet').classList.add('show');
+};
+
+window.closePriceSet = function() {
+  $('#modalPriceSet').classList.remove('show');
+  PR.editing = null;
+};
+
+async function savePriceSet() {
+  const err = $('#prError');
+  const fail = (m) => { err.textContent = m; err.style.display = 'block'; };
+  err.style.display = 'none';
+
+  const type = $('#prType').value.trim();
+  const from = $('#prFrom').value;
+  const rows = prReadRows();
+  if (!type) return fail('กรุณาระบุประเภทกระดาษ');
+  if (!from) return fail('กรุณาเลือกวันที่เริ่มใช้');
+  if (!rows.length) return fail('ต้องมีกฎอย่างน้อย 1 ข้อ');
+  for (const r of rows) {
+    if (!r.project_code) return fail('กรุณาใส่ชื่อโครงการให้ครบทุกแถว');
+    if (!(r.price > 0)) return fail('กรุณาใส่ราคาให้ครบทุกแถว (มากกว่า 0)');
+    if (r.price > 1000) return fail(`ราคา ${r.price} สูงผิดปกติ — หน่วยต้องเป็นบาท/kg (บาท/ตัน ให้หาร 1,000)`);
+  }
+  const keys = rows.map(r => r.match_op + '|' + r.price);
+  if (new Set(keys).size !== keys.length) return fail('มีกฎซ้ำกัน — ราคาเดียวกัน (เงื่อนไขเดียวกัน) เป็นได้โครงการเดียว');
+  // ราคา "เท่ากับ" ที่อยู่ใต้เส้น "น้อยกว่า" → กฎเท่ากับจะชนะ แจ้งให้ทราบ
+  const minLt = Math.min(...rows.filter(r => r.match_op === 'lt').map(r => r.price), Infinity);
+  const shadow = rows.find(r => r.match_op === 'eq' && r.price < minLt && minLt !== Infinity);
+  if (shadow && !confirm(`ราคา ${prFmtPrice(shadow.price)} (${shadow.project_code}) อยู่ต่ำกว่าเส้น "น้อยกว่า ${prFmtPrice(minLt)}"\nระบบจะใช้กฎ "เท่ากับ" ก่อน คือ ${prFmtPrice(shadow.price)} = ${shadow.project_code}\n\nยืนยันบันทึก?`)) return;
+
+  // เพิ่มช่วงใหม่ แต่มีชุดของวันเดียวกันอยู่แล้ว → จะเป็นการแทนที่ ต้องยืนยัน
+  if (!PR.editing && PR.rules.some(r => r.paper_type === type && String(r.effective_from).slice(0, 10) === from)) {
+    if (!confirm(`${type} มีชุดราคาที่เริ่มใช้ ${prFmtDate(from)} อยู่แล้ว\nการบันทึกจะแทนที่ชุดเดิมของวันนั้นทั้งชุด\n\nยืนยัน?`)) return;
+  }
+
+  const btn = $('#btnSavePriceSet');
+  btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  try {
+    const res = await callAdminRPC('admin_save_project_price_set', {
+      p_paper_type: type, p_effective_from: from, p_rules: rows
+    });
+    const n = (res && res.reclassified) || 0;
+    window.closePriceSet();
+    showToast(`✅ บันทึกชุดราคา ${type} (เริ่มใช้ ${prFmtDate(from)}) แล้ว` + (n ? ` · จัดโครงการใหม่ ${n.toLocaleString()} ม้วน` : ''), 'success');
+    await loadPriceRules();
+  } catch (e) {
+    console.error(e);
+    fail('บันทึกไม่สำเร็จ: ' + (e.message || e));
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 บันทึก';
+  }
+}
+
+window.deletePriceSet = async function(type, from) {
+  if (!currentAdmin || currentAdmin.role !== 'manager') { showToast('เฉพาะผู้จัดการ', 'error'); return; }
+  const g = prGroup(PR.rules).find(x => x.type === type);
+  const idx = g ? g.sets.findIndex(s => s.from === from) : -1;
+  if (idx === -1) return;
+  const prev = g.sets[idx + 1];   // ชุดที่เก่ากว่าถัดไป
+  const fromTxt = from === PR_LEGACY_FROM ? 'ตั้งแต่เริ่มระบบ' : prFmtDate(from);
+  const effect = prev
+    ? `ม้วนในช่วงนี้จะกลับไปใช้ชุดก่อนหน้า (เริ่มใช้ ${prev.from === PR_LEGACY_FROM ? 'ตั้งแต่เริ่มระบบ' : prFmtDate(prev.from)})`
+    : 'ไม่มีชุดก่อนหน้า — ม้วนในช่วงนี้จะกลายเป็น "ไม่จัดโครงการ"';
+  if (!confirm(`ลบชุดราคา ${type} ที่เริ่มใช้ ${fromTxt}?\n\n${effect}\nม้วนที่ใส่ราคาแล้วในช่วงนี้จะถูกจัดโครงการใหม่ทันที`)) return;
+  // ชุดกฎเดิม หรือชุดที่มีผลกับบิลที่ผ่านมาแล้ว → ถามซ้ำอีกครั้ง
+  if (from <= localToday() && !confirm('ชุดนี้ใช้กับบิลที่ผ่านมาแล้ว การลบจะเปลี่ยนโครงการของม้วนย้อนหลัง\n\nยืนยันลบอีกครั้ง?')) return;
+  try {
+    const res = await callAdminRPC('admin_delete_project_price_set', { p_paper_type: type, p_effective_from: from });
+    const n = (res && res.reclassified) || 0;
+    showToast(`🗑️ ลบชุดราคา ${type} (${fromTxt}) แล้ว` + (n ? ` · จัดโครงการใหม่ ${n.toLocaleString()} ม้วน` : ''), 'success');
+    await loadPriceRules();
+  } catch (e) {
+    console.error(e);
+    showToast('ลบไม่สำเร็จ: ' + (e.message || e), 'error');
+  }
+};
+
+function setupPriceRules() {
+  if (!$('#pr-content')) return;
+  $('#pr-refresh').addEventListener('click', () => loadPriceRules());
+  $('#pr-add-type').addEventListener('click', () => window.openPriceSet(null, null));
+  $('#prAddRow').addEventListener('click', () => {
+    $('#prRows').insertAdjacentHTML('beforeend', prRowHtml({ match_op: 'eq' }));
+    prUpdatePreview();
+  });
+  $('#prRows').addEventListener('click', e => {
+    const del = e.target.closest('.pr-del');
+    if (!del) return;
+    del.closest('.pr-row').remove();
+    prUpdatePreview();
+  });
+  $('#prRows').addEventListener('input', prUpdatePreview);
+  $('#prType').addEventListener('input', prUpdatePreview);
+  $('#prFrom').addEventListener('change', prUpdatePreview);
+  $('#btnSavePriceSet').addEventListener('click', savePriceSet);
+}
+
+// ============================================================
 // Tabs
 // ============================================================
 function setupTabs() {
@@ -3079,6 +3459,7 @@ function setupTabs() {
       
       if (tabName === 'list') loadList();
       if (tabName === 'iso-form') setupIsoForm();
+      if (tabName === 'prices') loadPriceRules();
     });
   });
 }
@@ -4910,6 +5291,7 @@ function setupListFilters() {
 // ============================================================
 async function init() {
   setupTabs();
+  setupPriceRules();
   setupUpload();
   setupListFilters();
   
@@ -4931,6 +5313,14 @@ function renderAdminBar() {
     document.body.classList.add('is-manager');
   } else {
     document.body.classList.remove('is-manager');
+    // ออกจากโหมดผู้จัดการขณะเปิดแท็บราคาโครงการ → กลับไปแท็บแรก และล้างข้อมูลราคาบนจอ
+    const prTab = document.getElementById('tab-prices');
+    if (prTab && prTab.classList.contains('active')) {
+      const first = document.querySelector('.tab[data-tab="upload"]');
+      if (first) first.click();
+    }
+    const prContent = document.getElementById('pr-content');
+    if (prContent) prContent.innerHTML = '';
   }
 
   if (currentAdmin) {
